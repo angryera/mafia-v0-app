@@ -632,6 +632,27 @@ export const RANK_STAKE_ABI: Abi = [
     },
     {
         type: "function",
+        name: "premiumUnstake",
+        inputs: [],
+        outputs: [],
+        stateMutability: "nonpayable",
+    },
+    {
+        type: "function",
+        name: "premiumUnstakeFeeBps",
+        inputs: [],
+        outputs: [{ name: "", type: "uint256" }],
+        stateMutability: "view",
+    },
+    {
+        type: "function",
+        name: "revenueRouter",
+        inputs: [],
+        outputs: [{ name: "", type: "address" }],
+        stateMutability: "view",
+    },
+    {
+        type: "function",
         name: "adjustStake",
         inputs: [],
         outputs: [],

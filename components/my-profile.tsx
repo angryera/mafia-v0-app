@@ -12,7 +12,8 @@ import {
   RANK_XP,
   TRAVEL_DESTINATIONS,
 } from "@/lib/contract";
-import { useChainAddresses } from "@/components/chain-provider";
+import { useChain, useChainAddresses } from "@/components/chain-provider";
+import { isAdminProfileName } from "@/features/profile/lib/admin-badge";
 import { useAuth } from "@/components/auth-provider";
 import {
   User,
@@ -23,6 +24,9 @@ import {
   Swords,
   Star,
 } from "lucide-react";
+import Link from "next/link";
+import { zeroAddress } from "viem";
+import { bookmakerAbi } from "@/lib/constants/abi/bookmaker";
 import { formatWalletAddress } from "@/lib/format";
 
 
@@ -35,6 +39,7 @@ interface ProfileData {
 
 export function MyProfile() {
   const { address, isConnected } = useAccount();
+  const { activeChain } = useChain();
   const addresses = useChainAddresses();
   const { authData, isSigning: signing, signError, requestSignature } = useAuth();
 
@@ -55,6 +60,18 @@ export function MyProfile() {
   });
 
   const profile = profileRaw as ProfileData | undefined;
+  const isAdmin = isAdminProfileName(profile?.username, activeChain, !isLoading && !isError && !!profile);
+  const { data: bookiesRaw, isError: bookiesError } = useReadContract({
+    address: addresses.bookmaker,
+    abi: bookmakerAbi,
+    functionName: "getBookies",
+    query: { enabled: !!address && addresses.bookmaker !== zeroAddress },
+  });
+  const ownedBookmakerCities = address && Array.isArray(bookiesRaw)
+    ? (bookiesRaw as { city: number; owner: string }[])
+      .filter((bookie) => bookie.owner.toLowerCase() === address.toLowerCase())
+      .map((bookie) => Number(bookie.city))
+    : [];
 
   const { data: powerRaw, isLoading: isPowerLoading } = useReadContract({
     address: addresses.equipment,
@@ -223,9 +240,7 @@ export function MyProfile() {
               Username
             </span>
           </div>
-          <p className="text-2xl font-bold text-foreground">
-            {profile?.username || "Unknown"}
-          </p>
+          <div className="flex flex-wrap items-center gap-2"><p className="text-2xl font-bold text-foreground">{profile?.username || "Unknown"}</p>{isAdmin && <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-xs font-semibold text-amber-300" aria-label="Administrator profile"><Shield className="h-3 w-3" aria-hidden="true" /> Admin</span>}</div>
         </div>
 
         {/* City Location */}
@@ -242,6 +257,12 @@ export function MyProfile() {
               {TRAVEL_DESTINATIONS[profile.cityId].country}
             </p>
           )}
+          {ownedBookmakerCities.length > 0 && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {ownedBookmakerCities.map((bookieCity) => <Link key={bookieCity} className="text-primary underline" href={`/bookmaker/${bookieCity}`}>
+              Bookmaker item · {TRAVEL_DESTINATIONS[bookieCity]?.label ?? `City #${bookieCity}`}
+            </Link>)}
+          </div>}
+          {bookiesError && <p className="mt-2 text-xs text-muted-foreground">Bookmaker ownership unavailable.</p>}
         </div>
 
         {/* Rank Level */}

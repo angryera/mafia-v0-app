@@ -738,5 +738,18 @@
       }
     ],
     "outputs": []
+  },
+  {
+    "type": "function",
+    "name": "initiatePremiumAttack",
+    "stateMutability": "payable",
+    "inputs": [
+      { "name": "victim", "type": "address" },
+      { "name": "bulletAmount", "type": "uint256" },
+      { "name": "message", "type": "string" },
+      { "name": "payTokenId", "type": "uint256" },
+      { "name": "maxPayAmount", "type": "uint256" }
+    ],
+    "outputs": [{ "name": "attackId", "type": "uint256" }]
   }
 ]

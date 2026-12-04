@@ -166,8 +166,7 @@ export const CRATE_ITEM_CATEGORIES: CrateItemCategory[] = [
     { id: ItemCategory.LANDSLOT, name: "Land Slot", values: ["Land Slot"] },
     {
         id: ItemCategory.BUSINESS_EXTRA, name: "Business",
-        values: ["Jackpot hall", "Lottery hall", "Bank", "Hospital", "Detective Agency",
-            "Booze warehouse", "Narcotics warehouse", "Slotmachine", "Roulette", "Bullet factory"]
+        values: ["Jackpot hall", "Lottery hall", "Bookmaker"]
     },
     { id: ItemCategory.CAR_ITEM, name: "Car", values: ["Car"] },
     {
@@ -360,8 +359,7 @@ export const MARKETPLACE_ITEM_NAMES: Record<number, Record<number, string>> = {
         0: "Land Slot",
     },
     14: { // Business (v2)
-        0: "Jackpot hall", 1: "Lottery hall", 2: "Bank", 3: "Hospital", 4: "Detective Agency",
-        5: "Booze warehouse", 6: "Narcotics warehouse", 7: "Slotmachine", 8: "Roulette", 9: "Bullet factory",
+        0: "Jackpot hall", 1: "Lottery hall", 2: "Bookmaker",
     },
     15: {
         0: "Rolls-Royce 20/25 HP Standard Sedan - $125,000",

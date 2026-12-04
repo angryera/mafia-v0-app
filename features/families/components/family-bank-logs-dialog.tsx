@@ -23,6 +23,7 @@ import { useFamilyBankLogs } from "@/features/families/hooks/use-family-bank-log
 import {
   BANK_LOG_TYPES,
   bankLogIsNative,
+  bankLogIsMafia,
   bankLogRankLabel,
   bankLogTypeBadgeClass,
   bankLogTypeLabel,
@@ -51,7 +52,7 @@ export function FamilyBankLogsDialog({ open, onOpenChange, ...contentProps }: Fa
         <DialogHeader>
           <DialogTitle>Family bank log</DialogTitle>
           <DialogDescription>
-            Cash & native treasury activity — deposits, withdrawals, taxes, promotions, swaps, and
+            Cash, native, and MAFIA treasury activity — deposits, withdrawals, taxes, promotions, swaps, and
             seeding. Newest entries first.
           </DialogDescription>
         </DialogHeader>
@@ -173,8 +174,9 @@ function BankLogRow({
   const recipientName = hasRecipient ? (nameByAddr[recipientKey] ?? null) : null;
 
   const isNative = bankLogIsNative(log.logType);
+  const isMafia = bankLogIsMafia(log.logType);
   const isSwap = log.logType === BANK_LOG_TYPES.NativeSwap;
-  const isNativeWithdraw = log.logType === BANK_LOG_TYPES.NativeWithdraw;
+  const isNativeWithdraw = log.logType === BANK_LOG_TYPES.NativeWithdraw || log.logType === BANK_LOG_TYPES.NativeWithdrawMafia || log.logType === BANK_LOG_TYPES.MafiaWithdraw;
   const isSeed = log.logType === BANK_LOG_TYPES.Seed;
   const rankLabel =
     log.logType === BANK_LOG_TYPES.Promotion ? bankLogRankLabel(log.rank) : null;
@@ -207,9 +209,9 @@ function BankLogRow({
       <TableCell className="py-2 text-right align-top">
         <div className="flex flex-col items-end gap-0.5 font-mono text-xs tabular-nums">
           <span className="text-foreground">
-            {isNative ? formatNativeAmount(log.amount) : formatCashAmount(log.amount)}
+            {isNative || isMafia ? formatNativeAmount(log.amount) : formatCashAmount(log.amount)}
             <span className="ml-1 text-[10px] font-normal text-muted-foreground">
-              {isNative ? nativeSymbol : "cash"}
+              {isNative ? nativeSymbol : isMafia ? "MAFIA" : "cash"}
             </span>
           </span>
           {isSwap && log.secondaryAmount > BigInt(0) && (
@@ -217,6 +219,9 @@ function BankLogRow({
               +{formatCashAmount(log.secondaryAmount)}{" "}
               <span className="text-muted-foreground">cash</span>
             </span>
+          )}
+          {log.logType === BANK_LOG_TYPES.NativeWithdrawMafia && log.secondaryAmount > 0n && (
+            <span className="text-[10px] text-emerald-400">Recipient received {formatNativeAmount(log.secondaryAmount)} MAFIA</span>
           )}
         </div>
       </TableCell>

@@ -386,15 +386,24 @@ export function useFoundersShares() {
         });
         return false;
       }
+      if (amount <= 0n) {
+        toast.error("FTS transfer failed", { description: "Enter an amount greater than zero." });
+        return false;
+      }
       return runLabeled(
         "FTS transfer",
-        () =>
-          write({
+        async () => {
+          const client = clientRef.current;
+          if (!client) throw new Error("Founder-share balance is unavailable.");
+          const freshBalance = await client.readContract({ address: current.fts, abi: FTS_ABI, functionName: "balanceOf", args: [owner] });
+          if (amount > freshBalance) throw new Error("Liquid founder-share balance changed. Review the transfer again.");
+          await write({
             address: current.fts,
             abi: FTS_ABI,
             functionName: "transfer",
             args: [to, amount],
-          }),
+          });
+        },
         true,
       );
     },

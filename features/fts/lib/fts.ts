@@ -723,11 +723,13 @@ export function resolveRecipient(
   if (!text) return null;
   if (isAddress(text, { strict: false })) {
     const address = getAddress(text);
+    if (address === ZERO_ADDRESS) return null;
     return { address, name: directory.byAddress[address.toLowerCase()] };
   }
   const found = directory.byName[text.toLowerCase()];
   if (found && isAddress(found, { strict: false })) {
     const address = getAddress(found);
+    if (address === ZERO_ADDRESS) return null;
     return { address, name: directory.byAddress[address.toLowerCase()] ?? text };
   }
   return null;

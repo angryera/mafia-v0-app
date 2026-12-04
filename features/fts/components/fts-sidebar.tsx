@@ -124,13 +124,15 @@ export function TransferWidget({
     setConfirm({ to: resolved.address, name: resolved.name, amount: amountWei, label: trimUnits(amountWei) });
   };
 
-  const confirmTransfer = () => {
+  const [sending, setSending] = useState(false);
+  const confirmTransfer = async () => {
     if (!confirm) return;
     const pending = confirm;
-    setRecipient("");
-    setAmount("");
-    setConfirm(null);
-    void onTransfer(pending.to, pending.amount);
+    setSending(true);
+    try {
+      const succeeded = await onTransfer(pending.to, pending.amount);
+      if (succeeded) { setRecipient(""); setAmount(""); setConfirm(null); }
+    } finally { setSending(false); }
   };
 
   return (
@@ -192,8 +194,8 @@ export function TransferWidget({
             <Button type="button" variant="outline" onClick={() => setConfirm(null)}>
               Go back
             </Button>
-            <Button type="button" onClick={confirmTransfer}>
-              Transfer shares
+            <Button type="button" onClick={() => void confirmTransfer()} disabled={sending}>
+              {sending ? "Confirming..." : "Transfer shares"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -11,6 +11,7 @@ import {
   FamilyNativeSwapDialog,
   FamilyNativeWithdrawDialog,
 } from "@/features/families/components/family-native-dialogs";
+import { FamilyAdminDepositDialog, FamilyMafiaWithdrawDialog } from "@/features/families/components/family-mafia-dialogs";
 import { FamilyPromotionRewardsDialog } from "@/features/families/components/family-promotion-rewards-dialog";
 import type { FamilyBankDialogProps } from "@/features/families/components/family-bank-dialog-types";
 import { useFamilyBank } from "@/features/families/hooks/use-family-bank";
@@ -34,6 +35,9 @@ type BankDialog =
   | "withdraw"
   | "withdrawNative"
   | "swapNative"
+  | "withdrawMafia"
+  | "adminDepositNative"
+  | "adminDepositMafia"
   | "promotionRewards"
   | "logs";
 
@@ -60,6 +64,7 @@ export function FamilyBankSection({
 
   const { isConnected, isFamilyMember, canWithdrawFromBank } = membership;
   const nativeEmpty = bank.nativeBalanceWei === undefined || bank.nativeBalanceWei === BigInt(0);
+  const mafiaEmpty = bank.mafiaBalanceWei === undefined || bank.mafiaBalanceWei === 0n;
 
   /** Closing only clears `dialog`, so a late tx confirmation can't close another dialog. */
   const setDialogOpen = (dialog: BankDialog, open: boolean) =>
@@ -82,7 +87,7 @@ export function FamilyBankSection({
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <TreasuryCard
           icon={Landmark}
           iconClassName="bg-primary/10 text-primary"
@@ -132,14 +137,26 @@ export function FamilyBankSection({
               )}
               {canWithdrawFromBank && (
                 <ActionButton icon={Send} onClick={() => setOpenDialog("withdrawNative")}>
-                  Withdraw Native
+                  Withdraw / Convert
                 </ActionButton>
               )}
+              {bank.isBankAdmin && <ActionButton icon={ArrowDownToLine} onClick={() => setOpenDialog("adminDepositNative")}>Admin Deposit</ActionButton>}
               {!isFamilyMember && !canWithdrawFromBank && (
                 <Hint>Members can swap; top leaders can withdraw native.</Hint>
               )}
             </>
           )}
+        </TreasuryCard>
+        <TreasuryCard
+          icon={Coins}
+          iconClassName="bg-purple-500/10 text-purple-400"
+          label="Family MAFIA treasury"
+          amount={formatNativeAmount(bank.mafiaBalanceWei)}
+          unit="MAFIA"
+        >
+          {canWithdrawFromBank && <ActionButton icon={ArrowUpFromLine} onClick={() => setOpenDialog("withdrawMafia")} disabled={mafiaEmpty}>Withdraw MAFIA</ActionButton>}
+          {bank.isBankAdmin && <ActionButton icon={ArrowDownToLine} onClick={() => setOpenDialog("adminDepositMafia")}>Admin Deposit</ActionButton>}
+          {!canWithdrawFromBank && !bank.isBankAdmin && <Hint>Top leaders can withdraw MAFIA.</Hint>}
         </TreasuryCard>
       </div>
 
@@ -147,6 +164,9 @@ export function FamilyBankSection({
       <FamilyCashWithdrawDialog {...dialogProps("withdraw", handleBalancesChanged)} />
       <FamilyNativeWithdrawDialog {...dialogProps("withdrawNative", handleBalancesChanged)} />
       <FamilyNativeSwapDialog {...dialogProps("swapNative", handleBalancesChanged)} />
+      <FamilyMafiaWithdrawDialog {...dialogProps("withdrawMafia", handleBalancesChanged)} />
+      <FamilyAdminDepositDialog {...dialogProps("adminDepositNative", handleBalancesChanged)} asset="native" />
+      <FamilyAdminDepositDialog {...dialogProps("adminDepositMafia", handleBalancesChanged)} asset="mafia" />
       <FamilyPromotionRewardsDialog
         {...dialogProps("promotionRewards", () => void bank.refetchRewards())}
       />

@@ -1,4 +1,4 @@
-import { getAddress, zeroAddress } from "viem";
+import { getAddress } from "viem";
 
 export type ChainId = "bnb" | "pulse";
 
@@ -57,6 +57,8 @@ export type ChainConfig = {
         mafiaFamily: `0x${string}`;
         /** MafiaKillInitiator — attack reads, writes, and result events. */
         killInitiator: `0x${string}`;
+        /** MafiaPremiumDetective quote and payment collector. */
+        premiumDetective: `0x${string}`;
         /** MafiaKillRegistry — kill records and asset draining. */
         killRegistry: `0x${string}`;
         /** KillLootLens — asset previews for a kill. */
@@ -82,6 +84,7 @@ export type ChainConfig = {
         vault: `0x${string}`;
         vault1: `0x${string}`;
         vaultSplitter: `0x${string}`;
+        revenueRouter: `0x${string}`;
         dao: `0x${string}`;
         giManager: `0x${string}`;
         /** MafiaRebirth — `initiateRebirth` / `quoteRebirth`. */
@@ -93,6 +96,8 @@ export type ChainConfig = {
         profileUnbox: `0x${string}`;
         /** MafiaHitlist — player/protocol bounties; kill payouts happen inside the kill tx. */
         hitlist: `0x${string}`;
+        /** City Bookmaker proxy. */
+        bookmaker: `0x${string}`;
     };
 };
 
@@ -148,6 +153,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             map: getAddress("0x1c88060e4509c59b4064A7a9818f64AeC41ef19E"),
             mafiaFamily: getAddress("0x1bC581fe134BdC7432eF8ba75BCeEd242F90BcD2"),
             killInitiator: getAddress("0x69895b4E783ee8CEaF9021D92906503Ac80d418f"),
+            premiumDetective: getAddress("0x4cab6211425338A262f6950E100B0d7f74284502"),
             killRegistry: getAddress("0x92a74ea875954134b9cdCa21C7BBD21091e1b6f8"),
             killLootLens: getAddress("0x2906190415eD522CeCbf301AAc40c9486D37752b"),
             familyBank: getAddress("0xA7AB556Aac595A8425dDF584f3CA11bbD1772B8b"),
@@ -166,11 +172,13 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             vault: getAddress("0xB88Aa2B2345eb37ab21Ed9359AF1c937ca6D07aF"),
             vault1: getAddress("0xCABDd520EeDC6736F4C057Cba275673d74766A6b"),
             vaultSplitter: getAddress("0x46f3F348a21BFEE36E1EacA57E91C08c733b73eD"),
+            revenueRouter: getAddress("0x91E05800e9a665DA5f5a88092bf4B7ff978853f7"),
             dao: getAddress("0xD772D9f127b15d81c46582D49426d319044a541d"),
             giManager: getAddress("0xe2f0DaCf0A32B77c1d4F07C8642E90b260E66A91"),
             rebirth: getAddress("0x5D20a828693058C5370C6dCb54297f41eC3e2868"),
             profileUnbox: getAddress("0x62523f9e93432ad4DB2903233B3463Ba64D4D911"),
             hitlist: getAddress("0xF711061254AaD9aFa097c269c45F4DbdFa8d756E"),
+            bookmaker: getAddress("0x6d6CE3059c65c9D123a70e60c2Fa9e36Ef25b70b"),
         },
     },
     pulse: {
@@ -223,9 +231,10 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             ogPremium: getAddress("0xf0ae11A736b90987589ce64b1D77eBc328d0622F"),
             map: getAddress("0xE571Aa670EDeEBd88887eb5687576199652A714F"),
             mafiaFamily: getAddress("0x3363cf983ae23AF2D95a81bA4A39C36084f8BEc4"),
-            killInitiator: zeroAddress,
-            killRegistry: zeroAddress,
-            killLootLens: zeroAddress,
+            killInitiator: getAddress("0x8a45d9A7F772e706f5706dB2584ABa15c14526Fd"),
+            premiumDetective: getAddress("0xB12E75a673bE0d6836ae2E5C13944DEc0A3161D4"),
+            killRegistry: getAddress("0xbb70D9bf9a54E61a827bBe2539b043D8a7360a39"),
+            killLootLens: getAddress("0x05433ED841eba245b9f201825818FeD5ef51C693"),
             familyBank: getAddress("0xaD068Df1cedBf631A9D9B050eEBf1778E2d4A2ED"),
             familyGameCashBank: getAddress("0x5f9D683452626fd87C8d23c3b6d239d416d3Eb63"),
             familyShareStake: getAddress("0x781373e300B0A8bE65cC7365a86318157627e58C"),
@@ -242,11 +251,13 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             vault: getAddress("0x776F3D2d483580b12a2cD163bE40F649b2d1FF34"),
             vault1: getAddress("0xCABDd520EeDC6736F4C057Cba275673d74766A6b"),
             vaultSplitter: getAddress("0x5853EDBe3E619C73f9720ce4aF50F506340617B0"),
+            revenueRouter: getAddress("0x47E4F3641e871E8F230aC631493b91cD4c815f26"),
             dao: getAddress("0xD772D9f127b15d81c46582D49426d319044a541d"),
             giManager: getAddress("0xe327d64a24C1159aA5AF4df9171c5882CC9F10ff"),
             rebirth: getAddress("0x9921C0eB6154cFc8a1C3331816Fb5B90dC06A3a7"),
             profileUnbox: getAddress("0xE24C2629A9d898a3c00c7082EC261b2c36A9131F"),
             hitlist: getAddress("0x5503c1Cc1C4d283Aa90D32B63F9D62Cdb065b725"),
+            bookmaker: getAddress("0xb4a07B6872Cd67aE6C1dBDEAd197C2E5ab273933"),
         },
     },
 };

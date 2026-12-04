@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useReadContract, useReadContracts, useAccount } from "wagmi";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { COOLDOWN_READ_QUERY } from "@/hooks/use-cooldown-remaining";
-import { formatEther, parseEther } from "viem";
+import { formatEther, parseEther, zeroAddress } from "viem";
+import { canPremiumUnstake, premiumUnstakePreview, premiumUnstakeTransactionCallbacks } from "@/features/rank/lib/premium-unstake";
 import {
   RANK_STAKE_ABI,
   RANK_NAMES,
@@ -112,7 +113,7 @@ export function RankActivationAction() {
     query: { enabled: true },
   });
 
-  const { data: unstakeCooldownRaw } = useReadContract({
+  const { data: unstakeCooldownRaw, refetch: refetchUnstakeCooldown } = useReadContract({
     address: addresses.rankStake,
     abi: RANK_STAKE_ABI,
     functionName: "unstakeCooldown",
@@ -136,12 +137,25 @@ export function RankActivationAction() {
     query: { enabled: !!address && !!mafiaTokenAddr },
   });
 
-  const { data: mafiaBalanceRaw } = useReadContract({
+  const { data: mafiaBalanceRaw, refetch: refetchMafiaBalance } = useReadContract({
     address: mafiaTokenAddr as `0x${string}` | undefined,
     abi: ERC20_ABI,
     functionName: "balanceOf",
     args: address ? [address] : undefined,
     query: { enabled: !!address && !!mafiaTokenAddr },
+  });
+
+  const { data: premiumFeeRaw, refetch: refetchPremiumFee } = useReadContract({
+    address: addresses.rankStake,
+    abi: RANK_STAKE_ABI,
+    functionName: "premiumUnstakeFeeBps",
+    query: { enabled: isConnected, ...COOLDOWN_READ_QUERY },
+  });
+  const { data: premiumRouterRaw } = useReadContract({
+    address: addresses.rankStake,
+    abi: RANK_STAKE_ABI,
+    functionName: "revenueRouter",
+    query: { enabled: isConnected },
   });
 
   // Fetch swap tokens from SwapRouter (same pattern as Premium)
@@ -257,9 +271,23 @@ export function RankActivationAction() {
       refetchStaking();
       refetchActive();
       refetchMissing();
+      refetchMafiaBalance();
+      refetchUnstakeCooldown();
       toast.success("Unstaked successfully!");
       resetUnstakeRef.current();
     },
+  });
+  const premiumCallbacks = premiumUnstakeTransactionCallbacks({
+    clearConfirmation: () => setPremiumConfirm(false),
+    refreshStakeAndWallet: () => {
+      void Promise.all([refetchStaking(), refetchActive(), refetchMissing(), refetchMafiaBalance(), refetchUnstakeCooldown(), refetchPremiumFee()]);
+    },
+    announceSuccess: () => toast.success("Full rank stake unstaked."),
+  });
+  const premiumUnstakeTx = useContractTransaction({
+    onSuccess: premiumCallbacks.onSuccess,
+    onReceiptError: premiumCallbacks.onError,
+    onWriteError: premiumCallbacks.onError,
   });
   const adjustTx = useContractTransaction({
     onSuccess: () => {
@@ -297,7 +325,27 @@ export function RankActivationAction() {
     approveTx.isLoading ||
     stakeTx.isLoading ||
     unstakeTx.isLoading ||
+    premiumUnstakeTx.isLoading ||
     adjustTx.isLoading;
+
+  const [premiumConfirm, setPremiumConfirm] = useState(false);
+  const exactStaked = stakingInfo ? BigInt(stakingInfo.totalAmount) : null;
+  const premiumFeeBps = premiumFeeRaw === undefined ? null : BigInt(premiumFeeRaw as bigint);
+  const premiumRouterConfigured = typeof premiumRouterRaw === "string" && premiumRouterRaw.toLowerCase() !== zeroAddress;
+  const premiumPreview = premiumUnstakePreview(exactStaked, premiumFeeBps, premiumRouterConfigured);
+  const premiumCanSubmit = canPremiumUnstake(exactStaked, premiumFeeBps, premiumRouterConfigured, isBusy);
+  useEffect(() => { setPremiumConfirm(false); }, [exactStaked, premiumFeeBps, premiumRouterConfigured]);
+  const premiumUnstakePanel = (
+    <div className="rounded-xl border border-amber-400/30 bg-card p-5">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground"><Coins className="h-4 w-4 text-amber-400" /> Immediate full unstake</h3>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Withdraw all rank MAFIA immediately without waiting for the normal unstake cooldown. This separate option charges a premium fee.</p>
+      <dl className="mt-4 space-y-2 text-xs"><div className="flex justify-between"><dt>Total staked</dt><dd className="font-mono">{exactStaked === null ? "Checking…" : `${formatEther(exactStaked)} MAFIA`}</dd></div><div className="flex justify-between"><dt>Fee</dt><dd className="font-mono">{premiumPreview ? `${formatEther(premiumPreview.fee)} MAFIA (${Number(premiumPreview.feeBps) / 100}%)` : "Checking or unavailable"}</dd></div><div className="flex justify-between border-t border-border pt-2"><dt>Approximate net</dt><dd className="font-mono font-semibold">{premiumPreview ? `${formatEther(premiumPreview.net)} MAFIA` : "—"}</dd></div></dl>
+      <button type="button" disabled={!premiumCanSubmit} onClick={() => { if (!premiumConfirm) { setPremiumConfirm(true); return; } premiumUnstakeTx.write({ address: addresses.rankStake, abi: RANK_STAKE_ABI, functionName: "premiumUnstake", args: [] }); }} className="mt-4 w-full rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm font-semibold text-amber-300 disabled:opacity-50">{premiumUnstakeTx.isLoading ? "Unstaking..." : premiumConfirm ? "Confirm full unstake and fee" : "Unstake all now"}</button>
+      {premiumConfirm && !premiumUnstakeTx.isLoading && <button type="button" onClick={() => setPremiumConfirm(false)} className="mt-2 w-full text-xs text-muted-foreground">Cancel</button>}
+      {premiumUnstakeTx.error && <p className="mt-2 text-xs text-red-400">{premiumUnstakeTx.error.message}</p>}
+      {premiumUnstakeTx.hash && <a href={`${explorer}/tx/${premiumUnstakeTx.hash}`} target="_blank" rel="noopener noreferrer" className="mt-2 block text-xs text-primary">View transaction</a>}
+    </div>
+  );
 
   // ── Handlers ──────────────────────────────
   const approveAmount = useMemo(() => {
@@ -503,6 +551,8 @@ export function RankActivationAction() {
             You have no rank MAFIA staked above the free ranks.
           </div>
         )}
+
+        {premiumUnstakePanel}
 
         <Link
           href="/rebirth"
@@ -861,6 +911,8 @@ export function RankActivationAction() {
             )}
           </div>
         )}
+
+        {premiumUnstakePanel}
 
         {/* Add to Rank Stakes (Adjust) */}
         <div className="rounded-xl border border-border bg-card p-5">

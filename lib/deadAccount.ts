@@ -40,6 +40,8 @@ const MINIMAL_LAYOUT_PATHS = [
   "/worth",
 ] as const;
 
+const DEAD_FTS_TRANSFER_PATH = "/fts/transfer";
+
 function matchesPathPrefix(pathname: string, base: string): boolean {
   if (pathname === base) return true;
   return pathname.startsWith(`${base}/`);
@@ -73,6 +75,7 @@ function isPlayerProfilePath(pathname: string): boolean {
 }
 
 export function isDeadAccountPathAllowed(pathname: string): boolean {
+  if (pathname === DEAD_FTS_TRANSFER_PATH) return true;
   if (isPlayerProfilePath(pathname)) return true;
   return ALLOWED_DEAD_PATHS.some((base) => matchesPathPrefix(pathname, base));
 }
@@ -85,7 +88,7 @@ export function shouldShowDeadAccountFullscreen(
 }
 
 export function isDeadAccountMinimalPath(pathname: string): boolean {
-  return MINIMAL_LAYOUT_PATHS.some((base) => matchesPathPrefix(pathname, base));
+  return pathname === DEAD_FTS_TRANSFER_PATH || MINIMAL_LAYOUT_PATHS.some((base) => matchesPathPrefix(pathname, base));
 }
 
 export function shouldUseDeadAccountMinimalLayout(

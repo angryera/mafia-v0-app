@@ -208,6 +208,14 @@ export function DeadAccountScreen({
               size="lg"
               variant="outline"
               className="w-full"
+              onClick={() => router.push("/fts/transfer")}
+            >
+              Transfer founder shares
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="w-full"
               onClick={() => router.push("/buy")}
             >
               Create new account
@@ -217,7 +225,7 @@ export function DeadAccountScreen({
 
         <p className="max-w-md text-xs leading-relaxed text-muted-foreground/80">
           Dead accounts cannot trade, commit crimes, or use ecosystem contracts
-          until reborn. Only rebirth and unstaking are available.
+          until reborn. Rebirth, unstaking, and founder-share transfer remain available.
         </p>
       </div>
     </div>

@@ -247,6 +247,13 @@ const TAB_CONFIG: Record<
     contractAddress: "",
     contractShort: "",
   },
+  bookmaker: {
+    title: "Bookmaker",
+    description: "City bookmaker events, live odds, slips, and owner tools backed by the active chain.",
+    codeSample: "getBookies() / placeBet() / getUserSlips()",
+    contractAddress: "",
+    contractShort: "",
+  },
   "biz-safehouse": {
     title: "Safehouse",
     description:
@@ -365,6 +372,13 @@ const TAB_CONFIG: Record<
     codeSample: "getOTCOffers() / acceptOTCOffer() / cancelOTCOffer()",
     contractAddress: "0x605694A29c5258D6c7Aed642D01111c4b7036966",
     contractShort: "0x6056...6966",
+  },
+  vault: {
+    title: "The Vault",
+    description: "View live native and MAFIA vault balances and convert token tax when the revenue router is available.",
+    codeSample: "processTokenTax()",
+    contractAddress: "",
+    contractShort: "",
   },
   referral: {
     title: "Referral Program",
@@ -545,6 +559,8 @@ export function PageWrapper({ children, sidebar, fullWidth = false, hideHeader =
   // Ensure config always has a valid value with explicit fallback
   const rawConfig = TAB_CONFIG[activeTab];
   const config = rawConfig ?? TAB_CONFIG.crime;
+  const contractAddress = activeTab === "bookmaker" ? chainConfig.addresses.bookmaker : config.contractAddress;
+  const contractShort = activeTab === "bookmaker" ? `${contractAddress.slice(0, 6)}...${contractAddress.slice(-4)}` : config.contractShort;
 
   const showPageSidebar = Boolean(sidebar) && !deadMinimalLayout;
   const showPageHeader = !hideHeader && !deadMinimalLayout;
@@ -590,16 +606,16 @@ export function PageWrapper({ children, sidebar, fullWidth = false, hideHeader =
       <footer className="border-t border-border py-6 mt-8">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
           <p className="text-center text-xs text-muted-foreground">
-            {config.contractAddress ? (
+            {contractAddress ? (
               <>
                 Contract{" "}
                 <a
-                  href={`${chainConfig.explorer}/address/${config.contractAddress}`}
+                  href={`${chainConfig.explorer}/address/${contractAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-primary/70 hover:text-primary transition-colors"
                 >
-                  {config.contractShort}
+                  {contractShort}
                 </a>{" "}
                 on {chainConfig.label}
               </>

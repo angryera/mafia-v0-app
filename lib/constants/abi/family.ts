@@ -1415,6 +1415,12 @@ export const FAMILY_GAME_CASH_BANK = [
         "stateMutability": "nonpayable",
         "type": "function"
     },
+    { type: "function", name: "familyMafiaBalance", stateMutability: "view", inputs: [{ name: "familyId", type: "uint256" }], outputs: [{ name: "", type: "uint256" }] },
+    { type: "function", name: "nativeWithdrawFeeBP", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "uint256" }] },
+    { type: "function", name: "adminDepositNative", stateMutability: "payable", inputs: [{ name: "familyId", type: "uint256" }, { name: "note", type: "string" }], outputs: [] },
+    { type: "function", name: "adminDepositMafia", stateMutability: "nonpayable", inputs: [{ name: "familyId", type: "uint256" }, { name: "amount", type: "uint256" }, { name: "note", type: "string" }], outputs: [] },
+    { type: "function", name: "withdrawNativeAsMafia", stateMutability: "nonpayable", inputs: [{ name: "familyId", type: "uint256" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }, { name: "minMafiaOut", type: "uint256" }], outputs: [] },
+    { type: "function", name: "withdrawMafia", stateMutability: "nonpayable", inputs: [{ name: "familyId", type: "uint256" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
     {
         "stateMutability": "payable",
         "type": "receive"

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useWaitForTransactionReceipt } from "wagmi";
 import { useChainWriteContract } from "@/hooks/use-chain-write-contract";
+import { receiptOutcome } from "@/hooks/contract-transaction-state";
 
 interface UseContractTransactionOptions {
   /** Runs once per transaction hash after its receipt is confirmed. */
@@ -35,13 +36,19 @@ export function useContractTransaction({
     reset,
   } = useChainWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash, confirmations });
+  const outcome = receiptOutcome(receipt.isSuccess, receipt.data?.status);
+  const revertedError = useMemo(
+    () => outcome === "reverted" ? new Error("Transaction reverted") : null,
+    [outcome],
+  );
+  const receiptError = receipt.error ?? revertedError;
 
   const onSuccessRef = useRef(onSuccess);
   const onWriteErrorRef = useRef(onWriteError);
   const onReceiptErrorRef = useRef(onReceiptError);
   const firedSuccessHash = useRef<typeof hash>(undefined);
   const firedWriteError = useRef<unknown>(undefined);
-  const firedReceiptError = useRef<unknown>(undefined);
+  const firedReceiptError = useRef<{ hash: typeof hash; error: unknown }>({ hash: undefined, error: undefined });
 
   useEffect(() => {
     onSuccessRef.current = onSuccess;
@@ -50,11 +57,11 @@ export function useContractTransaction({
   });
 
   useEffect(() => {
-    if (!receipt.isSuccess || !hash) return;
+    if (outcome !== "confirmed" || !hash) return;
     if (firedSuccessHash.current === hash) return;
     firedSuccessHash.current = hash;
     onSuccessRef.current?.();
-  }, [receipt.isSuccess, hash]);
+  }, [outcome, hash]);
 
   useEffect(() => {
     if (!writeError) return;
@@ -64,24 +71,23 @@ export function useContractTransaction({
   }, [writeError]);
 
   useEffect(() => {
-    const receiptError = receipt.error;
     if (!receiptError) return;
-    if (firedReceiptError.current === receiptError) return;
-    firedReceiptError.current = receiptError;
+    if (firedReceiptError.current.hash === hash && firedReceiptError.current.error === receiptError) return;
+    firedReceiptError.current = { hash, error: receiptError };
     onReceiptErrorRef.current?.(receiptError);
-  }, [receipt.error]);
+  }, [hash, receiptError]);
 
   return {
     write: writeContract,
     writeAsync: writeContractAsync,
     reset,
     hash,
-    error: writeError ?? receipt.error,
+    error: writeError ?? receiptError,
     writeError,
-    receiptError: receipt.error,
+    receiptError,
     isPending,
     isConfirming: receipt.isLoading,
-    isSuccess: receipt.isSuccess,
+    isSuccess: outcome === "confirmed",
     isLoading: isPending || receipt.isLoading,
     receipt,
   };

@@ -3,10 +3,15 @@
 import { getErrorMessage } from "@/lib/format";
 import { getPerkDisplay, getToolsDisplayName, type PerkType } from "@/lib/perks";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useReadContract, useAccount } from "wagmi";
+import { useReadContract, useAccount, usePublicClient } from "wagmi";
 import { decodeEventLog } from "viem";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { PERK_OPENER_CONTRACT_ABI } from "@/lib/contract";
+import { PERK_BOX_INVENTORY_ABI, PERK_BOX_MINTER_ABI } from "@/lib/constants/abi/perk-box-minter";
+import { assertSplittable, canOfferBundleSplit, classifyPerkBoxes, reconcileCompletedSplits, verifyBundleSplit } from "@/features/perks/lib/bundle-split";
+import { useChainWriteContract } from "@/hooks/use-chain-write-contract";
+import { useMafiaUtilsScript } from "@/hooks/use-mafia-utils-script";
+import { toast } from "sonner";
 import {
   useChain,
   useChainAddresses,
@@ -37,7 +42,6 @@ import {
 
 // Perk box category ID from inventory
 const PERK_BOX_CATEGORY = 17;
-const PERK_BOX_TYPE = 0;
 
 type Phase = "idle" | "requesting" | "waiting-vrf" | "finishing" | "done";
 
@@ -85,7 +89,12 @@ export function OpenPerkBoxAction() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Inventory state
-  const [perkBoxes, setPerkBoxes] = useState<InventoryItem[]>([]);
+  const [perkBoxesState, setPerkBoxesState] = useState<{ scope: string; items: InventoryItem[] }>({ scope: "", items: [] });
+  const [boxAmountsState, setBoxAmountsState] = useState<{ scope: string; amounts: Record<number, number> }>({ scope: "", amounts: {} });
+  const [splittingState, setSplittingState] = useState<{ scope: string; itemId: number } | null>(null);
+  const [uncertainSplitState, setUncertainSplitState] = useState<{ scope: string; itemId: number; hash: `0x${string}` } | null>(null);
+  const [completedSplitState, setCompletedSplitState] = useState<{ scope: string; ids: number[] }>({ scope: "", ids: [] });
+  const [splitErrorState, setSplitErrorState] = useState<{ scope: string; message: string } | null>(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
 
@@ -93,11 +102,25 @@ export function OpenPerkBoxAction() {
   const { chainConfig } = useChain();
   const addresses = useChainAddresses();
   const explorer = useChainExplorer();
+  const client = usePublicClient({ chainId: chainConfig.wagmiChainId });
+  const splitWrite = useChainWriteContract();
+  const inventoryScriptStatus = useMafiaUtilsScript("MafiaInventory");
+  const inventoryScope = `${chainConfig.id}:${address?.toLowerCase() ?? ""}`;
+  const inventoryScopeRef = useRef(inventoryScope);
+  useEffect(() => { inventoryScopeRef.current = inventoryScope; }, [inventoryScope]);
+  const perkBoxes = perkBoxesState.scope === inventoryScope ? perkBoxesState.items : [];
+  const boxAmounts = boxAmountsState.scope === inventoryScope ? boxAmountsState.amounts : {};
+  const splittingId = splittingState?.scope === inventoryScope ? splittingState.itemId : null;
+  const uncertainSplit = uncertainSplitState?.scope === inventoryScope ? uncertainSplitState : null;
+  const completedSplitIds = completedSplitState.scope === inventoryScope ? completedSplitState.ids : [];
+  const splitError = splitErrorState?.scope === inventoryScope ? splitErrorState.message : null;
+  const setSplitError = (message: string | null) => setSplitErrorState(message ? { scope: inventoryScope, message } : null);
 
   // Fetch perk boxes from inventory
-  const fetchPerkBoxes = useCallback(async () => {
-    if (!address || !window.MafiaInventory) {
+  const fetchPerkBoxes = useCallback(async (requireSuccess = false) => {
+    if (!address || !window.MafiaInventory || !client) {
       setInventoryLoading(false);
+      if (requireSuccess) throw new Error("Inventory is unavailable.");
       return;
     }
 
@@ -113,39 +136,41 @@ export function OpenPerkBoxAction() {
         maxItems: 100000,
       });
 
-      // Filter items by owner and type
+      // Filter by chain item ownership; type 0 is a single and positive types are bundles.
       const userBoxes = items.filter(
         (item) =>
           item.owner.toLowerCase() === address.toLowerCase() &&
-          item.categoryId === PERK_BOX_CATEGORY &&
-          item.typeId === PERK_BOX_TYPE
+          item.categoryId === PERK_BOX_CATEGORY
       );
-
-      setPerkBoxes(userBoxes);
+      const types = [...new Set(userBoxes.filter((item) => item.typeId > 0).map((item) => item.typeId))];
+      const amounts = await Promise.all(types.map(async (typeId) => {
+        try { return [typeId, Number(await client.readContract({ address: addresses.buyPerkbox, abi: PERK_BOX_MINTER_ABI, functionName: "getBoxAmount", args: [BigInt(typeId)] }))] as const; }
+        catch { return [typeId, 0] as const; }
+      }));
+      if (inventoryScopeRef.current !== inventoryScope) return;
+      setPerkBoxesState({ scope: inventoryScope, items: userBoxes });
+      setBoxAmountsState({ scope: inventoryScope, amounts: Object.fromEntries(amounts) });
+      setCompletedSplitState((old) => old.scope === inventoryScope ? { scope: inventoryScope, ids: reconcileCompletedSplits(old.ids, userBoxes) } : old);
     } catch (err) {
       console.error("Failed to fetch perk boxes:", err);
-      setInventoryError("Failed to load perk boxes from inventory");
+      if (inventoryScopeRef.current === inventoryScope) setInventoryError("Failed to load perk boxes from inventory");
+      if (requireSuccess) throw err;
     } finally {
-      setInventoryLoading(false);
+      if (inventoryScopeRef.current === inventoryScope) setInventoryLoading(false);
     }
-  }, [address, chainConfig.id, addresses.inventory]);
+  }, [address, chainConfig.id, addresses.inventory, addresses.buyPerkbox, client, inventoryScope]);
 
-  // Load inventory on mount and when address changes
+  // Load inventory when the shared script becomes available or the wallet changes.
   useEffect(() => {
-    const checkInventory = () => {
-      if (window.MafiaInventory) {
-        fetchPerkBoxes();
-      } else {
-        setTimeout(checkInventory, 500);
-      }
-    };
-
-    if (isConnected && address) {
-      checkInventory();
-    } else {
+    if (!isConnected || !address) {
       setInventoryLoading(false);
+    } else if (inventoryScriptStatus === "ready") {
+      void fetchPerkBoxes();
+    } else if (inventoryScriptStatus === "error") {
+      setInventoryLoading(false);
+      setInventoryError("Inventory script is unavailable. Refresh the page to retry.");
     }
-  }, [isConnected, address, fetchPerkBoxes]);
+  }, [isConnected, address, fetchPerkBoxes, inventoryScriptStatus]);
 
   // ---------- Read user nonce status on mount ----------
   const {
@@ -299,7 +324,7 @@ export function OpenPerkBoxAction() {
 
   // ---------- Handlers ----------
   const handleRequest = () => {
-    if (perkBoxes.length === 0) return;
+    if (singles.length === 0) return;
 
     resetRequest();
     resetFinish();
@@ -308,7 +333,7 @@ export function OpenPerkBoxAction() {
     setShowRewardPopup(false);
     setPhase("requesting");
 
-    const firstBox = perkBoxes[0];
+    const firstBox = singles[0];
 
     writeRequest({
       address: addresses.perkOpener,
@@ -342,8 +367,68 @@ export function OpenPerkBoxAction() {
     fetchPerkBoxes();
   };
 
+  const finalizeSplit = async (itemId: number, hash: `0x${string}`, waitForReceipt: boolean) => {
+    if (!client || !address) return;
+    const result = await verifyBundleSplit(address, {
+      readReceipt: () => waitForReceipt
+        ? client.waitForTransactionReceipt({ hash })
+        : client.getTransactionReceipt({ hash }),
+      readOriginalItem: async () => {
+        const [categoryId, typeId, owner] = await client.readContract({
+          address: addresses.inventory,
+          abi: PERK_BOX_INVENTORY_ABI,
+          functionName: "items",
+          args: [BigInt(itemId)],
+        });
+        return { itemId, categoryId: Number(categoryId), typeId: Number(typeId), owner };
+      },
+      refreshInventory: () => fetchPerkBoxes(true),
+    });
+    if (inventoryScopeRef.current !== inventoryScope) return;
+    if (result.status === "confirmed") {
+      setCompletedSplitState((old) => ({ scope: inventoryScope, ids: [...new Set([...(old.scope === inventoryScope ? old.ids : []), itemId])] }));
+      setUncertainSplitState(null);
+      setSplitError(result.refreshError ? "Split confirmed, but inventory refresh failed. Refresh your boxes manually." : null);
+      toast.success("Perk box bundle split confirmed.");
+    } else if (result.status === "reverted") {
+      setUncertainSplitState(null);
+      setSplitError("Split reverted. Refresh the inventory before retrying.");
+      await fetchPerkBoxes();
+    } else if (result.status === "bundle-visible") {
+      setSplitError("Split confirmed, but the original bundle still appears on chain. Verify again shortly.");
+    } else {
+      setSplitError("Transaction status is still unavailable. Verify again shortly.");
+    }
+  };
+
+  const verifyUncertainSplit = async () => {
+    if (!uncertainSplit) return;
+    await finalizeSplit(uncertainSplit.itemId, uncertainSplit.hash, false);
+  };
+
+  const handleSplit = async (itemId: number) => {
+    if (!client || !address || splittingId !== null || uncertainSplit || completedSplitIds.includes(itemId)) return;
+    setSplittingState({ scope: inventoryScope, itemId });
+    setSplitError(null);
+    let hash: `0x${string}` | null = null;
+    try {
+      const raw = await client.readContract({ address: addresses.inventory, abi: PERK_BOX_INVENTORY_ABI, functionName: "items", args: [BigInt(itemId)] });
+      const [categoryId, typeId, owner] = raw;
+      const amount = Number(await client.readContract({ address: addresses.buyPerkbox, abi: PERK_BOX_MINTER_ABI, functionName: "getBoxAmount", args: [typeId] }));
+      assertSplittable({ itemId, categoryId: Number(categoryId), typeId: Number(typeId), owner }, address, amount);
+      await client.simulateContract({ account: address, address: addresses.buyPerkbox, abi: PERK_BOX_MINTER_ABI, functionName: "splitPerkBoxes", args: [[BigInt(itemId)]] });
+      if (inventoryScopeRef.current !== inventoryScope) throw new Error("Wallet or chain changed. Refresh your boxes.");
+      hash = await splitWrite.writeContractAsync({ address: addresses.buyPerkbox, abi: PERK_BOX_MINTER_ABI, functionName: "splitPerkBoxes", args: [[BigInt(itemId)]] });
+      setUncertainSplitState({ scope: inventoryScope, itemId, hash });
+      await finalizeSplit(itemId, hash, true);
+    } catch (error) {
+      if (inventoryScopeRef.current === inventoryScope) { setSplitError(error instanceof Error ? error.message : "Could not split bundle."); if (!hash) setUncertainSplitState(null); }
+    } finally { if (inventoryScopeRef.current === inventoryScope) setSplittingState(null); }
+  };
+
   // ---------- Derived state ----------
-  const boxCount = perkBoxes.length;
+  const { singles, bundles } = classifyPerkBoxes(perkBoxes, address ?? "", boxAmounts);
+  const boxCount = singles.length;
   const isRequestLoading = requestTx.isLoading;
   const isFinishLoading = finishTx.isLoading;
   const step1Done =
@@ -391,7 +476,7 @@ export function OpenPerkBoxAction() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={fetchPerkBoxes}
+                onClick={() => void fetchPerkBoxes()}
                 disabled={inventoryLoading}
                 className="h-8 w-8 p-0"
               >
@@ -399,6 +484,8 @@ export function OpenPerkBoxAction() {
               </Button>
             </div>
           </div>
+
+          {bundles.length > 0 && <div className="rounded-lg border border-fuchsia-400/20 bg-background/40 p-4"><h3 className="text-sm font-semibold text-foreground">Perk box bundles</h3><p className="mt-1 text-xs text-muted-foreground">Split bundles into single boxes before opening them.</p><div className="mt-3 space-y-2">{bundles.map((bundle) => <div key={bundle.itemId} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"><span className="text-xs text-foreground">Bundle #{bundle.itemId} · {completedSplitIds.includes(bundle.itemId) ? "Split confirmed; inventory updating" : bundle.supported ? `${bundle.boxCount} boxes` : "Unavailable"}</span><Button type="button" size="sm" variant="outline" disabled={!canOfferBundleSplit(bundle.itemId, bundle.supported, phase === "idle", splittingId !== null, !!uncertainSplit, completedSplitIds)} onClick={() => void handleSplit(bundle.itemId)}>{splittingId === bundle.itemId ? "Splitting..." : "Split"}</Button></div>)}</div>{splitError && <p className="mt-2 text-xs text-red-400">{splitError}</p>}{uncertainSplit && <button type="button" onClick={() => void verifyUncertainSplit()} className="mt-2 text-xs font-semibold text-primary">Verify split transaction</button>}</div>}
 
           {/* Step indicator */}
           <div className="flex items-center gap-2">
@@ -474,7 +561,7 @@ export function OpenPerkBoxAction() {
             <div className="flex items-center gap-2 rounded-lg bg-fuchsia-400/10 px-3 py-2">
               <Package className="h-3.5 w-3.5 text-fuchsia-400 shrink-0" />
               <span className="text-xs text-fuchsia-400">
-                You don&apos;t have any perk boxes.
+                {bundles.length > 0 ? "Split a perk box bundle to open it." : "You don’t have any perk boxes."}
               </span>
             </div>
           )}

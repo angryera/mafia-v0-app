@@ -10,7 +10,8 @@ import {
   getPromotionRewardRankIds,
   parsePromotionRewards,
 } from "@/features/families/lib/family-bank";
-import { FAMILY_GAME_CASH_BANK, INGAME_CURRENCY_ABI } from "@/lib/contract";
+import { isBankContractAdmin } from "@/features/families/lib/family-bank-math";
+import { FAMILY_GAME_CASH_BANK, INGAME_CURRENCY_ABI, ERC20_ABI } from "@/lib/contract";
 
 function toOptionalBigInt(value: unknown): bigint | undefined {
   return value != null ? BigInt(value as bigint) : undefined;
@@ -41,6 +42,44 @@ export function useFamilyBank(familyId: number) {
     functionName: "familyNativeBalance",
     args: familyArgs,
     query: { enabled: familyReadsEnabled, refetchInterval: BANK_REFETCH_MS },
+  });
+
+  const { data: mafiaBalanceRaw, refetch: refetchMafiaBalance } = useReadContract({
+    address: bankAddress,
+    abi: FAMILY_GAME_CASH_BANK,
+    functionName: "familyMafiaBalance",
+    args: familyArgs,
+    query: { enabled: familyReadsEnabled, refetchInterval: BANK_REFETCH_MS },
+  });
+
+  const { data: nativeWithdrawFeeRaw, refetch: refetchNativeWithdrawFee } = useReadContract({
+    address: bankAddress,
+    abi: FAMILY_GAME_CASH_BANK,
+    functionName: "nativeWithdrawFeeBP",
+    query: { enabled: bankConfigured, refetchInterval: BANK_REFETCH_MS },
+  });
+
+  const { data: bankOwnerRaw } = useReadContract({
+    address: bankAddress,
+    abi: FAMILY_GAME_CASH_BANK,
+    functionName: "owner",
+    query: { enabled: bankConfigured },
+  });
+
+  const { data: myMafiaBalanceRaw, refetch: refetchMyMafiaBalance } = useReadContract({
+    address: addresses.mafia,
+    abi: ERC20_ABI,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: !!address && isConnected },
+  });
+
+  const { data: mafiaAllowanceRaw, refetch: refetchMafiaAllowance } = useReadContract({
+    address: addresses.mafia,
+    abi: ERC20_ABI,
+    functionName: "allowance",
+    args: address ? [address, bankAddress] : undefined,
+    query: { enabled: !!address && bankConfigured && isConnected },
   });
 
   const { data: maxRankRaw } = useReadContract({
@@ -95,10 +134,14 @@ export function useFamilyBank(familyId: number) {
     await Promise.all([
       refetchBalance(),
       refetchNativeBalance(),
+      refetchMafiaBalance(),
+      refetchMyMafiaBalance(),
+      refetchMafiaAllowance(),
+      refetchNativeWithdrawFee(),
       refetchAllowance(),
       refetchCashBalance(),
     ]);
-  }, [refetchBalance, refetchNativeBalance, refetchAllowance, refetchCashBalance]);
+  }, [refetchBalance, refetchNativeBalance, refetchMafiaBalance, refetchMyMafiaBalance, refetchMafiaAllowance, refetchNativeWithdrawFee, refetchAllowance, refetchCashBalance]);
 
   const refetchRewards = useCallback(async () => {
     await Promise.all([refetchPromotionRewards(), refetchBalance()]);
@@ -109,6 +152,11 @@ export function useFamilyBank(familyId: number) {
     bankConfigured,
     balanceWei: toOptionalBigInt(balanceRaw),
     nativeBalanceWei: toOptionalBigInt(nativeBalanceRaw),
+    mafiaBalanceWei: toOptionalBigInt(mafiaBalanceRaw),
+    myMafiaBalanceWei: toOptionalBigInt(myMafiaBalanceRaw),
+    mafiaAllowanceWei: toOptionalBigInt(mafiaAllowanceRaw),
+    nativeWithdrawFeeBP: toOptionalBigInt(nativeWithdrawFeeRaw),
+    isBankAdmin: isBankContractAdmin(typeof bankOwnerRaw === "string" ? bankOwnerRaw : undefined, address),
     allowance: toOptionalBigInt(allowanceRaw),
     myCashBalanceWei: toOptionalBigInt(cashBalanceRaw),
     promotionRewardsLoaded: promotionRewardsRaw !== undefined,

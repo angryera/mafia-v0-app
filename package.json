@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "tsc --noEmit && eslint . && next build",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test components/kill-result/kill-result-logic.test.ts lib/backfire-policy.test.ts lib/bullet-bot.test.ts lib/city-developer.test.ts lib/profile-unbox.test.ts"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -44,8 +44,6 @@
     "@rainbow-me/rainbowkit": "^2.2.0",
     "@react-native-async-storage/async-storage": "^1.24.0",
     "@tanstack/react-query": "^5.62.0",
-    "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.0.0",
     "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

@@ -1,38 +1,13 @@
 import { formatUnits, parseEther, zeroAddress } from "viem";
 import { formatWeiDisplay } from "@/lib/format";
 import { RANK_NAMES } from "@/lib/constants/const";
+import { BANK_LOG_TYPES } from "./family-bank-log-types";
+export { BANK_LOG_TYPES, bankLogTypeLabel, bankLogIsNative, bankLogIsMafia } from "./family-bank-log-types";
+export { quoteNativeWithdrawal } from "./family-bank-math";
 
 export const BANK_REFETCH_MS = 10_000;
 export const BANK_LOG_PAGE_SIZE = 20;
 
-/** Mirrors `MafiaFamilyCashBank.LogType` (Solidity enum). */
-export const BANK_LOG_TYPES = {
-  Deposit: 0,
-  Withdraw: 1,
-  Promotion: 2,
-  Tax: 3,
-  NativeTax: 4,
-  NativeWithdraw: 5,
-  NativeSwap: 6,
-  Seed: 7,
-} as const;
-
-const BANK_LOG_TYPE_LABELS: Readonly<Record<number, string>> = {
-  [BANK_LOG_TYPES.Deposit]: "Deposit",
-  [BANK_LOG_TYPES.Withdraw]: "Withdraw",
-  [BANK_LOG_TYPES.Promotion]: "Promotion",
-  [BANK_LOG_TYPES.Tax]: "Tax",
-  [BANK_LOG_TYPES.NativeTax]: "Native Tax",
-  [BANK_LOG_TYPES.NativeWithdraw]: "Native Withdraw",
-  [BANK_LOG_TYPES.NativeSwap]: "Native Swap",
-  [BANK_LOG_TYPES.Seed]: "Seed",
-};
-
-const NATIVE_LOG_TYPES: ReadonlySet<number> = new Set([
-  BANK_LOG_TYPES.NativeTax,
-  BANK_LOG_TYPES.NativeWithdraw,
-  BANK_LOG_TYPES.NativeSwap,
-]);
 
 const PROMOTION_REWARD_RANK_MAX = 29;
 type IntegerLike = bigint | string | number;
@@ -70,6 +45,14 @@ export function bankLogTypeBadgeClass(logType: number): string {
       return "border-sky-500/40 bg-sky-500/10 text-sky-400";
     case BANK_LOG_TYPES.Seed:
       return "border-amber-500/40 bg-amber-500/10 text-amber-400";
+    case BANK_LOG_TYPES.AdminNativeDeposit:
+    case BANK_LOG_TYPES.AdminMafiaDeposit:
+      return "border-blue-500/40 bg-blue-500/10 text-blue-400";
+    case BANK_LOG_TYPES.NativeWithdrawMafia:
+    case BANK_LOG_TYPES.MafiaWithdraw:
+      return "border-rose-500/40 bg-rose-500/10 text-rose-400";
+    case BANK_LOG_TYPES.MafiaTax:
+      return "border-teal-500/40 bg-teal-500/10 text-teal-400";
     default:
       return "border-border bg-secondary text-muted-foreground";
   }
@@ -174,13 +157,6 @@ export function formatLogTimestamp(timestamp: bigint): string {
   return new Date(milliseconds).toLocaleString();
 }
 
-export function bankLogTypeLabel(logType: number): string {
-  return BANK_LOG_TYPE_LABELS[logType] ?? `Type ${logType}`;
-}
-
-export function bankLogIsNative(logType: number): boolean {
-  return NATIVE_LOG_TYPES.has(logType);
-}
 
 export function promotionRankLabel(contractRank: number): string {
   return RANK_NAMES[contractRank] ?? `Rank ${contractRank}`;

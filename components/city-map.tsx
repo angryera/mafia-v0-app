@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, {
   useState,
   useRef,
@@ -7,7 +8,7 @@ import React, {
   useEffect,
   useMemo,
 } from "react";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader2, MapPin, Ticket } from "lucide-react";
 import { useAccount } from "wagmi";
 import { formatEllipsisAddress } from "@/lib/format";
 import { useMafiaUtilsScript } from "@/hooks/use-mafia-utils-script";
@@ -599,6 +600,13 @@ export function CityMap() {
           vacantUserPlotCount={vacantUserPlotCount}
           onSuccess={() => void reloadSlots()}
         />
+        <Link
+          href={`/bookmaker/${cityId}`}
+          className="flex items-center gap-1.5 rounded-lg border border-primary/35 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+        >
+          <Ticket className="h-3.5 w-3.5" />
+          {cityLabel} Bookmaker
+        </Link>
         <span className="text-xs text-muted-foreground">
           Chain:{" "}
           <span className="font-mono text-foreground">{chainConfig.id}</span>

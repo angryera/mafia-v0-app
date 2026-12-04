@@ -2,8 +2,6 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import ClientProviders from "@/components/client-providers";
 
 import "./globals.css";
@@ -41,8 +39,6 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         <Script src="/js/mafia-utils.js" strategy="beforeInteractive" />
         <ClientProviders>{children}</ClientProviders>
-        <Analytics />
-        <SpeedInsights />
       </body>
     </html>
   );
