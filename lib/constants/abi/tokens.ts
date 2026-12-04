@@ -302,6 +302,7 @@ export const SWAP_ROUTER_ABI: Abi = [
         name: "getTokenPrice",
         inputs: [
             { name: "tokenAddress", type: "address", internalType: "address" },
+            { name: "decimal", type: "uint256", internalType: "uint256" },
         ],
         outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
         stateMutability: "view",

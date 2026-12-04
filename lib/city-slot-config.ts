@@ -65,18 +65,6 @@ export const PROTOCOL_SUBTYPE_NAMES: Record<SlotProtocolSubType, string> = {
   [SlotProtocolSubType.MOUNTAIN_TERRAIN]: "Mountain / terrain",
 };
 
-/** Residential tiers: MAFIA required to start operating (matches game config). */
-export const RESIDENTIAL_OPERATING_MAFIA: Record<SlotLevel, number> = {
-  [SlotLevel.EMPTY_GRASS]: 0,
-  [SlotLevel.SHED]: 10_000,
-  [SlotLevel.HOUSE]: 25_000,
-  [SlotLevel.VILLA]: 50_000,
-  [SlotLevel.OFFICE_BUILDING]: 100_000,
-  [SlotLevel.APARTMENT_BLOCK]: 125_000,
-  [SlotLevel.MANSION]: 250_000,
-  [SlotLevel.LARGE_HOTEL]: 500_000,
-};
-
 export const RESIDENTIAL_LEVEL_NAMES: Record<SlotLevel, string> = {
   [SlotLevel.EMPTY_GRASS]: "Empty tile",
   [SlotLevel.SHED]: "Shed",
@@ -121,20 +109,6 @@ export function isResidentialGameCashYieldTier(
   return getResidentialGameCashYieldPer24h(slotType, slotSubType) != null;
 }
 
-/** Business: default operating stake when activating (tune to match live game balance). */
-export const BUSINESS_OPERATING_MAFIA: Record<SlotBusinessLevel, number> = {
-  [SlotBusinessLevel.CAR_CRUSHER]: 75_000,
-  [SlotBusinessLevel.SHOP_OWNER]: 25_000,
-  [SlotBusinessLevel.BANK]: 150_000,
-  [SlotBusinessLevel.HOSPITAL]: 100_000,
-  [SlotBusinessLevel.DETECTIVE_AGENCY]: 75_000,
-  [SlotBusinessLevel.BOOZE_WAREHOUSE]: 50_000,
-  [SlotBusinessLevel.NARCOTICS_WAREHOUSE]: 50_000,
-  [SlotBusinessLevel.SLOT_MACHINE]: 25_000,
-  [SlotBusinessLevel.ROULETTE]: 25_000,
-  [SlotBusinessLevel.BULLET_FACTORY]: 25_000,
-};
-
 export const BUSINESS_LEVEL_NAMES: Record<SlotBusinessLevel, string> = {
   [SlotBusinessLevel.CAR_CRUSHER]: "Car Crusher",
   [SlotBusinessLevel.SHOP_OWNER]: "Shop owner",
@@ -148,26 +122,6 @@ export const BUSINESS_LEVEL_NAMES: Record<SlotBusinessLevel, string> = {
   [SlotBusinessLevel.BULLET_FACTORY]: "Bullet Factory",
 };
 
-export function getActivateDepositMafiaHuman(slot: {
-  slotType: number;
-  slotSubType: number;
-}): number | null {
-  if (slot.slotType === 1) {
-    const level = slot.slotSubType as SlotLevel;
-    if (level === SlotLevel.EMPTY_GRASS) return null;
-    const v = RESIDENTIAL_OPERATING_MAFIA[level];
-    return v > 0 ? v : null;
-  }
-  if (slot.slotType === 3) {
-    const sub = Math.min(
-      slot.slotSubType,
-      SLOT_BUSINESS_SUBTYPE_MAX
-    ) as SlotBusinessLevel;
-    return BUSINESS_OPERATING_MAFIA[sub] ?? 25_000;
-  }
-  return null;
-}
-
 export function isResidentialFullyUpgraded(slotSubType: number): boolean {
   return slotSubType === SlotLevel.LARGE_HOTEL;
 }
@@ -177,7 +131,7 @@ export function isResidentialEmptyTile(slotSubType: number): boolean {
   return slotSubType === SlotLevel.EMPTY_GRASS;
 }
 
-/** Shed and above: eligible for MAFIA deposit / activation (see RESIDENTIAL_OPERATING_MAFIA). */
+/** Shed and above: eligible for activation using the map contract's live USD requirement. */
 export function canDepositActivateResidential(slotSubType: number): boolean {
   return slotSubType >= SlotLevel.SHED;
 }

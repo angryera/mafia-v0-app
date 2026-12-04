@@ -7,6 +7,7 @@ import {
 } from "@/components/chain-provider";
 import { Input } from "@/components/ui/input";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
+import { getMafiaTileTopUpWei } from "@/lib/city-map-stake-quote";
 import {
   formatMafiaStakingFromWei,
   isMafiaStakingPositive,
@@ -20,7 +21,6 @@ import {
 } from "@/lib/city-map-yield-accrual";
 import {
   canDepositActivateResidential,
-  getActivateDepositMafiaHuman,
   getResidentialGameCashYieldPer24h,
   getResidentialUpgradeCost,
   getSlotBuildingLabel,
@@ -31,15 +31,16 @@ import {
   YIELD_TIER_MAX_ACCRUAL_DAYS,
   YIELD_TIER_MIN_CLAIM_HOURS,
 } from "@/lib/city-slot-config";
-import { MAFIA_FAMILY_ABI, MAFIA_MAP_ABI, OG_CRATE_ABI } from "@/lib/constants/abi";
+import { MAFIA_FAMILY_ABI, MAFIA_MAP_ABI, OG_CRATE_ABI, SWAP_ROUTER_ABI } from "@/lib/constants/abi";
 import { FAMILY_HQ_CREATION_OG_CRATE_KEYS, OG_CRATE_KEY_TOKEN_ID } from "@/lib/constants/const";
 import { ERC20_ABI, INGAME_CURRENCY_ABI } from "@/lib/contract";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Loader2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { maxUint256, parseEther } from "viem";
-import { useAccount, useReadContract } from "wagmi";
+import { formatUnits, maxUint256, parseEther } from "viem";
+import { useAccount, usePublicClient, useReadContract } from "wagmi";
 
 const MAX_FAMILY_NAME_LEN = 40;
 const MAX_FAMILY_NAME_SPACES = 2;
@@ -118,11 +119,13 @@ export function CityMapSlotDetail({
   onActionSuccess: () => void;
 }) {
   const { address, isConnected } = useAccount();
-  const { activeChain } = useChain();
+  const { activeChain, chainConfig } = useChain();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
   const explorer = useChainExplorer();
   const addresses = useChainAddresses();
   const mapAddress = addresses.map;
   const mafiaAddress = addresses.mafia;
+  const swapRouterAddress = addresses.swapRouter;
   const mafiaFamilyAddress = addresses.mafiaFamily;
   const ogCrateAddress = addresses.ogCrate;
 
@@ -281,15 +284,98 @@ export function CityMapSlotDetail({
     },
   });
 
-  const activateHuman = s ? getActivateDepositMafiaHuman(s) : null;
-  const activateWei =
-    activateHuman != null ? parseEther(String(activateHuman)) : null;
-
   /** Only Shed+ can receive activation deposit; Empty tile must upgrade first. */
   const residentialCanDepositActivate =
     s &&
     s.slotType === 1 &&
     canDepositActivateResidential(s.slotSubType);
+
+  const {
+    data: activationQuote,
+    isPending: activationQuoteLoading,
+    isFetching: activationQuoteFetching,
+    isError: activationQuoteError,
+    refetch: refetchActivationQuote,
+  } = useQuery({
+    queryKey: [
+      "map-tile-activation-quote",
+      chainConfig.wagmiChainId,
+      mapAddress,
+      swapRouterAddress,
+      mafiaAddress,
+      cid,
+      s?.x,
+      s?.y,
+      s?.slotSubType,
+    ],
+    enabled: Boolean(publicClient && s && isMySlot && residentialCanDepositActivate),
+    staleTime: 10_000,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      if (!publicClient || !s) throw new Error("Map client is unavailable");
+
+      // Read the live price directly from SwapRouter. The map contract uses
+      // that router to compute the threshold it enforces at transaction time.
+      // Read exact stake wei because the map display payload can round it.
+      const [rawSlot, rawRequirements, mafiaPriceUsdWei] = await Promise.all([
+        publicClient.readContract({
+          address: mapAddress,
+          abi: MAFIA_MAP_ABI,
+          functionName: "map",
+          args: [cid, s.x, s.y],
+        }),
+        publicClient.readContract({
+          address: mapAddress,
+          abi: MAFIA_MAP_ABI,
+          functionName: "getOperationRequirements",
+        }),
+        publicClient.readContract({
+          address: swapRouterAddress,
+          abi: SWAP_ROUTER_ABI,
+          functionName: "getTokenPrice",
+          args: [mafiaAddress, 18n],
+        }),
+      ]);
+      if (!Array.isArray(rawSlot) || !Array.isArray(rawRequirements)) {
+        throw new Error("Invalid map staking response");
+      }
+      const slotType = Number(rawSlot[0]);
+      const slotSubType = Number(rawSlot[1]);
+      const isOperating = rawSlot[5];
+      const stakedWei = rawSlot[13];
+      const requirementWei = rawRequirements[slotSubType];
+      if (
+        slotType !== 1 ||
+        slotSubType < 1 ||
+        slotSubType > 7 ||
+        typeof isOperating !== "boolean" ||
+        typeof stakedWei !== "bigint" ||
+        typeof requirementWei !== "bigint" ||
+        requirementWei <= 0n ||
+        typeof mafiaPriceUsdWei !== "bigint" ||
+        mafiaPriceUsdWei <= 0n
+      ) {
+        throw new Error("Invalid map staking requirement");
+      }
+
+      const usdRequirementWei = await publicClient.readContract({
+        address: mapAddress,
+        abi: MAFIA_MAP_ABI,
+        functionName: "tileUsdRequirement",
+        args: [slotSubType],
+      });
+      if (typeof usdRequirementWei !== "bigint" || usdRequirementWei <= 0n) {
+        throw new Error("Invalid USD staking requirement");
+      }
+
+      return {
+        isOperating,
+        usdRequirementWei,
+        mafiaPriceUsdWei,
+        depositWei: getMafiaTileTopUpWei(requirementWei, stakedWei),
+      };
+    },
+  });
 
   const allowanceBn = (allowanceRaw as bigint | undefined) ?? BigInt(0);
   const needsApproveForActivate =
@@ -297,10 +383,11 @@ export function CityMapSlotDetail({
     s &&
     s.slotType === 1 &&
     residentialCanDepositActivate &&
-    !s.isOperating &&
-    activateWei != null &&
-    activateWei > BigInt(0) &&
-    allowanceBn < activateWei;
+    activationQuote &&
+    !activationQuoteError &&
+    !activationQuote.isOperating &&
+    activationQuote.depositWei > 0n &&
+    allowanceBn < activationQuote.depositWei;
 
   const canActivate =
     isConnected &&
@@ -308,10 +395,10 @@ export function CityMapSlotDetail({
     s &&
     s.slotType === 1 &&
     residentialCanDepositActivate &&
-    !s.isOperating &&
-    activateWei != null &&
-    activateWei > BigInt(0) &&
-    allowanceBn >= activateWei;
+    activationQuote &&
+    !activationQuoteError &&
+    !activationQuote.isOperating &&
+    allowanceBn >= activationQuote.depositWei;
 
   const upgradeCooldownReady =
     s !== undefined &&
@@ -586,19 +673,66 @@ export function CityMapSlotDetail({
     });
   };
 
-  const handleActivate = () => {
+  const handleActivate = async () => {
     if (
       !s ||
+      !publicClient ||
       !canActivate ||
-      activateWei == null ||
+      activationQuoteFetching ||
       !canDepositActivateResidential(s.slotSubType)
     )
       return;
+
+    // Refresh immediately before the wallet prompt so a price move or another
+    // deposit cannot leave us submitting a stale fixed MAFIA amount.
+    const latest = await refetchActivationQuote();
+    if (latest.isError || !latest.data) {
+      toast.error("Could not refresh the on-chain staking requirement");
+      return;
+    }
+    if (latest.data.isOperating) {
+      toast.success("This building is already active");
+      onActionSuccess();
+      return;
+    }
+
+    const depositWei = latest.data.depositWei;
+    if (depositWei > 0n && address) {
+      try {
+        const [freshAllowance, balance] = await Promise.all([
+          publicClient.readContract({
+            address: mafiaAddress,
+            abi: ERC20_ABI,
+            functionName: "allowance",
+            args: [address, mapAddress],
+          }),
+          publicClient.readContract({
+            address: mafiaAddress,
+            abi: ERC20_ABI,
+            functionName: "balanceOf",
+            args: [address],
+          }),
+        ]);
+        if (typeof balance !== "bigint" || balance < depositWei) {
+          toast.error("Insufficient MAFIA balance for this tile stake");
+          return;
+        }
+        if (typeof freshAllowance !== "bigint" || freshAllowance < depositWei) {
+          toast.error("The MAFIA amount changed. Approve the new amount first.");
+          void refetchAllowance();
+          return;
+        }
+      } catch {
+        toast.error("Could not check your MAFIA balance and approval");
+        return;
+      }
+    }
+
     writeMap({
       address: mapAddress,
       abi: MAFIA_MAP_ABI,
       functionName: "depositIntoSlot",
-      args: [cid, s.x, s.y, activateWei],
+      args: [cid, s.x, s.y, depositWei],
     });
   };
 
@@ -1073,16 +1207,36 @@ export function CityMapSlotDetail({
                   </p>
                 )}
 
-                {slotHasOwner(s) && !s.isOperating && activateHuman != null && (
+                {isMySlot && residentialCanDepositActivate && !activationQuote?.isOperating && (
                   <>
                     <p className="text-[11px] text-muted-foreground">
-                      Activate this slot by depositing{" "}
-                      <span className="font-mono text-foreground">
-                        {activateHuman.toLocaleString()} MAFIA
-                      </span>
-                      . This sets the contract &quot;activated&quot; flag (
-                      <code className="text-[10px]">isOperating</code>
-                      ). Approve once if needed.
+                      {activationQuoteError ? (
+                        "Unable to load the on-chain staking requirement. Try again shortly."
+                      ) : activationQuoteLoading || !activationQuote ? (
+                        "Loading the on-chain USD staking requirement..."
+                      ) : (
+                        <>
+                          This building requires{" "}
+                          <span className="font-mono text-foreground">
+                            ${formatUnits(activationQuote.usdRequirementWei, 18)}
+                          </span>{" "}
+                          worth of MAFIA. The live SwapRouter price is {" "}
+                          <span className="font-mono text-foreground">
+                            ${formatUnits(activationQuote.mafiaPriceUsdWei, 18)} per MAFIA
+                          </span>. {" "}
+                          {activationQuote.depositWei > 0n ? (
+                            <>
+                              Deposit{" "}
+                              <span className="font-mono text-foreground">
+                                {formatUnits(activationQuote.depositWei, 18)} MAFIA
+                              </span>{" "}
+                              more, including a 2% price buffer.
+                            </>
+                          ) : (
+                            "Your existing stake meets the requirement. Confirm to activate."
+                          )}
+                        </>
+                      )}
                     </p>
                     {needsApproveForActivate && (
                       <button
@@ -1099,14 +1253,16 @@ export function CityMapSlotDetail({
                     )}
                     <button
                       type="button"
-                      disabled={busy || !canActivate}
+                      disabled={busy || activationQuoteFetching || !canActivate}
                       onClick={handleActivate}
                       className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
-                      {mapPending || mapConfirming ? (
+                      {mapPending || mapConfirming || activationQuoteFetching ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : null}
-                      Activate slot
+                      {activationQuote?.depositWei === 0n
+                        ? "Activate slot"
+                        : "Deposit to activate"}
                     </button>
                   </>
                 )}

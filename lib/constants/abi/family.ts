@@ -1463,6 +1463,47 @@ export const MAFIA_FAMILY_ABI = [
 export const MAFIA_MAP_ABI = [
     {
         type: "function",
+        name: "getOperationRequirements",
+        stateMutability: "view",
+        inputs: [],
+        outputs: [{ name: "", type: "uint256[8]", internalType: "uint256[8]" }],
+    },
+    {
+        type: "function",
+        name: "tileUsdRequirement",
+        stateMutability: "view",
+        inputs: [{ name: "slotSubType", type: "uint8", internalType: "uint8" }],
+        outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    },
+    {
+        type: "function",
+        name: "map",
+        stateMutability: "view",
+        inputs: [
+            { name: "cityId", type: "uint8", internalType: "uint8" },
+            { name: "x", type: "uint8", internalType: "uint8" },
+            { name: "y", type: "uint8", internalType: "uint8" },
+        ],
+        outputs: [
+            { name: "slotType", type: "uint8", internalType: "uint8" },
+            { name: "slotSubType", type: "uint8", internalType: "uint8" },
+            { name: "variant", type: "uint8", internalType: "uint8" },
+            { name: "rarity", type: "uint8", internalType: "uint8" },
+            { name: "isOwned", type: "bool", internalType: "bool" },
+            { name: "isOperating", type: "bool", internalType: "bool" },
+            { name: "originalDefensePower", type: "uint16", internalType: "uint16" },
+            { name: "defensePower", type: "uint16", internalType: "uint16" },
+            { name: "boostPercentage", type: "uint16", internalType: "uint16" },
+            { name: "nextUpgradeAvailableAt", type: "uint48", internalType: "uint48" },
+            { name: "lastOperatingTimestamp", type: "uint48", internalType: "uint48" },
+            { name: "inventoryItemId", type: "uint256", internalType: "uint256" },
+            { name: "familyId", type: "uint256", internalType: "uint256" },
+            { name: "stakingAmount", type: "uint256", internalType: "uint256" },
+            { name: "yieldPayout", type: "uint256", internalType: "uint256" },
+        ],
+    },
+    {
+        type: "function",
         name: "calculateCurrentYieldPayout",
         stateMutability: "view",
         inputs: [
