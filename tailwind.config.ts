@@ -65,8 +65,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-jetbrains)', 'monospace'],
+        sans: ['Inter', 'Arial', 'system-ui', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Consolas', 'ui-monospace', 'monospace'],
       },
       borderRadius: {
         lg: 'var(--radius)',

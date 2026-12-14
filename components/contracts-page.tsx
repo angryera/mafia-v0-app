@@ -141,6 +141,7 @@ const CONTRACT_REGISTRY = [
       { key: "profileUnbox", label: "Profile Unbox" },
       { key: "swapRouter", label: "Swap Router" },
       { key: "revenueRouter", label: "Revenue Router" },
+      { key: "rankGas", label: "Rank Gas" },
       { key: "perkManager", label: "Perk Manager" },
       { key: "giManager", label: "GI Manager" },
       { key: "fts", label: "Founders Shares" },

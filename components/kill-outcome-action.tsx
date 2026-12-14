@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Philosopher } from "next/font/google";
 import { toast } from "sonner";
 import {
   Target,
@@ -40,11 +39,6 @@ import {
   type KillBattlePayload,
   type KillLootEntry,
 } from "@/lib/killOutcome";
-
-const philosopher = Philosopher({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
 
 const REVEAL_MS = {
   attackDetails: 1500,
@@ -217,7 +211,7 @@ function BattleOutcomePanel({ battle }: { battle: KillBattlePayload }) {
     <div
       className={cn(
         "mx-auto w-full max-w-2xl rounded-2xl border border-[rgba(255,255,255,0.08)] p-6 sm:p-8",
-        philosopher.className,
+        "font-serif",
       )}
       style={{ background: "rgba(25, 25, 25, 0.85)" }}
     >
