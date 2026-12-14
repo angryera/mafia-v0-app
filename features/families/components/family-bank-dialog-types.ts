@@ -4,6 +4,7 @@ import type { FamilyMembership } from "@/features/families/hooks/use-family-memb
 export interface FamilyBankDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  embedded?: boolean;
   familyId: number;
   bank: FamilyBankState;
   membership: FamilyMembership;

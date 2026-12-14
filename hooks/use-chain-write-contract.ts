@@ -3,7 +3,7 @@
 import { useWriteContract, usePublicClient, useAccount } from "wagmi";
 import { useChain } from "@/components/chain-provider";
 import { useCallback, useMemo } from "react";
-import type { Abi, EncodeFunctionDataParameters } from "viem";
+import type { Abi, Address, EncodeFunctionDataParameters, Hex } from "viem";
 import { encodeFunctionData } from "viem";
 
 // Function names that require 5x gas multiplier
@@ -29,6 +29,16 @@ const HIGH_GAS_FUNCTIONS = [
   "makeCrime",
 ];
 
+export type ChainWriteContractAsyncParameters = {
+  address: Address;
+  abi: Abi | readonly unknown[];
+  functionName: string;
+  args?: readonly unknown[];
+  value?: bigint;
+  gasPrice?: bigint;
+  [key: string]: unknown;
+};
+
 /**
  * Wrapper around wagmi's useWriteContract that automatically injects
  * the active chain's chainId into every writeContract call.
@@ -41,12 +51,11 @@ const HIGH_GAS_FUNCTIONS = [
 export function useChainWriteContract() {
   const { chainConfig } = useChain();
   const result = useWriteContract();
-  const publicClient = usePublicClient();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
   const { address } = useAccount();
 
   const originalWriteContract = result.writeContract;
   const originalWriteContractAsync = result.writeContractAsync;
-
   const writeContract = useCallback(
     (args: Parameters<typeof originalWriteContract>[0]) => {
       originalWriteContract({
@@ -58,7 +67,7 @@ export function useChainWriteContract() {
   );
 
   const writeContractAsync = useCallback(
-    async (args: Parameters<typeof originalWriteContractAsync>[0]) => {
+    async (args: ChainWriteContractAsyncParameters) => {
       const functionName = args.functionName as string;
 
       // For high-gas functions, estimate gas and multiply by 5
@@ -76,6 +85,8 @@ export function useChainWriteContract() {
             account: address,
             to: args.address,
             data,
+            ...(args.value !== undefined ? { value: args.value } : {}),
+            ...(args.gasPrice !== undefined ? { gasPrice: args.gasPrice } : {}),
           });
 
           // Apply 5x multiplier
@@ -100,7 +111,7 @@ export function useChainWriteContract() {
     [originalWriteContractAsync, chainConfig.wagmiChainId, publicClient, address],
   );
 
-  return useMemo(
+  const enhanced = useMemo(
     () => ({
       ...result,
       writeContract,
@@ -108,4 +119,11 @@ export function useChainWriteContract() {
     }),
     [result, writeContract, writeContractAsync],
   );
+
+  return enhanced as Omit<typeof result, "writeContract" | "writeContractAsync"> & {
+    writeContract: typeof writeContract;
+    writeContractAsync: (
+      args: ChainWriteContractAsyncParameters,
+    ) => Promise<Hex>;
+  };
 }

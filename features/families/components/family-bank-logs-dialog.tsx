@@ -3,12 +3,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -36,19 +32,20 @@ import { formatWalletAddress } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, ChevronRight, Loader2, RefreshCw } from "lucide-react";
 import { zeroAddress } from "viem";
+import { FamilyBankPanelShell, FamilyBankPanelTitle as DialogTitle, FamilyBankPanelDescription as DialogDescription } from "@/features/families/components/family-bank-panel-shell";
 
 interface FamilyBankLogsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  embedded?: boolean;
   familyId: number;
   nativeSymbol: string;
   rosterNameByAddr: Readonly<Record<string, string>>;
 }
 
-export function FamilyBankLogsDialog({ open, onOpenChange, ...contentProps }: FamilyBankLogsDialogProps) {
+export function FamilyBankLogsDialog({ open, onOpenChange, embedded, ...contentProps }: FamilyBankLogsDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Family bank log</DialogTitle>
           <DialogDescription>
@@ -58,8 +55,7 @@ export function FamilyBankLogsDialog({ open, onOpenChange, ...contentProps }: Fa
         </DialogHeader>
         {/* Mounted only while open, so each opening starts at the newest page. */}
         <FamilyBankLogsContent {...contentProps} onClose={() => onOpenChange(false)} />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }
 

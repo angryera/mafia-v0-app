@@ -18,7 +18,7 @@ import {
   SMUGGLE_MARKET_ABI,
   NARCS_TYPES,
 } from "@/lib/contract";
-import { useChainAddresses, useChainExplorer } from "@/components/chain-provider";
+import { useChain, useChainAddresses, useChainExplorer } from "@/components/chain-provider";
 import { useAuth } from "@/components/auth-provider";
 import {
   Loader2,
@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/format";
 import { countHoldingsByType, type SmugglingGood } from "@/lib/smuggling";
+import { getRankGasPayment } from "@/lib/rank-gas";
 import { formatEther, parseEther, decodeEventLog } from "viem";
 
 interface ProfileData {
@@ -47,10 +48,11 @@ interface ProfileData {
 export function NarcsAction() {
   const { address, isConnected } = useAccount();
   const router = useRouter();
+  const { chainConfig } = useChain();
   const addresses = useChainAddresses();
   const explorer = useChainExplorer();
   const { authData, isSigning: authSigning, requestSignature } = useAuth();
-  const publicClient = usePublicClient();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
 
   // ---------- State ----------
   const [holdings, setHoldings] = useState<SmugglingGood[]>([]);
@@ -452,11 +454,19 @@ export function NarcsAction() {
     }
 
     try {
+      const payment = await getRankGasPayment(
+        publicClient,
+        addresses.rankGas,
+        chainConfig.label,
+        4,
+        addresses.smuggleMarket,
+      );
       await writeBuy({
         address: addresses.smuggleMarket as `0x${string}`,
         abi: SMUGGLE_MARKET_ABI,
         functionName: "buyNarcs",
         args: [types, authData.message, authData.signature],
+        ...payment,
       });
       // Toast will be shown after transaction is confirmed and event is parsed
       setBuyAmounts({});
@@ -492,11 +502,19 @@ export function NarcsAction() {
     }
 
     try {
+      const payment = await getRankGasPayment(
+        publicClient,
+        addresses.rankGas,
+        chainConfig.label,
+        4,
+        addresses.smuggleMarket,
+      );
       await writeSell({
         address: addresses.smuggleMarket as `0x${string}`,
         abi: SMUGGLE_MARKET_ABI,
         functionName: "sellNarcs",
         args: [itemIds, authData.message, authData.signature],
+        ...payment,
       });
       // Toast will be shown after transaction is confirmed and event is parsed
       setSellAmounts({});

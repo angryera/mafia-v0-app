@@ -45,6 +45,7 @@ import {
   Heart,
   Menu,
   Wallet,
+  Star,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -743,6 +744,17 @@ export function TopBar({
         <div className="h-6 w-px shrink-0 bg-border/70" />
 
         <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href="https://earn.playmafia.io/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Activated worth"
+              title="Activated worth"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-400/20"
+            >
+              <Star className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Activated worth</span>
+            </a>
             <div className="flex items-center gap-1" aria-label="Player status">
               <RankActivationIndicator onGoToRank={() => navigateTo("rank-activation")} />
               <SafehouseIndicator onGoToSafehouse={() => navigateTo("biz-safehouse")} />
@@ -866,6 +878,9 @@ function MobileHeader({
       </div>
 
       <div className="sidebar-scroll flex items-center gap-2 overflow-x-auto border-t border-border/60 bg-card/30 px-4 py-2">
+        <a href="https://earn.playmafia.io/" target="_blank" rel="noopener noreferrer" className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/25 bg-amber-400/10 px-2.5 text-xs font-semibold text-amber-300">
+          <Star className="h-3.5 w-3.5" aria-hidden="true" /> Activated worth
+        </a>
         <UsernameLabel onNavigate={() => handleMobileNav("my-profile")} />
         <RankActivationIndicator onGoToRank={() => handleMobileNav("rank-activation")} />
         <SafehouseIndicator onGoToSafehouse={() => handleMobileNav("biz-safehouse")} />

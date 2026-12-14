@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatEther } from "viem";
-import { useAccount, useReadContract } from "wagmi";
+import { useAccount, useReadContract, usePublicClient } from "wagmi";
 import {
   Check,
   CheckCircle2,
@@ -37,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { useMafiaUtilsScript } from "@/hooks/use-mafia-utils-script";
+import { getRankGasPayment } from "@/lib/rank-gas";
 import {
   calculateJailBuyOutCost,
   INGAME_CURRENCY_ABI,
@@ -76,6 +77,7 @@ export function JailedPlayersList({ sentencePending = false }: { sentencePending
   const { authData } = useAuth();
   const { chainConfig } = useChain();
   const addresses = useChainAddresses();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
   const profileScript = useMafiaUtilsScript("MafiaProfile");
   const [players, setPlayers] = useState<JailedPlayer[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -250,14 +252,23 @@ export function JailedPlayersList({ sentencePending = false }: { sentencePending
     if (!selectedPlayer) return;
     bustOutTx.reset();
     try {
+      const payment = await getRankGasPayment(
+        publicClient,
+        addresses.rankGas,
+        chainConfig.label,
+        7,
+        addresses.jail,
+      );
       await bustOutTx.writeAsync({
         address: addresses.jail,
         abi: JAIL_CONTRACT_ABI,
         functionName: "bustOut",
         args: [selectedPlayer.user as `0x${string}`],
+        ...payment,
       });
     } catch (caught) {
       console.error("bustOut error:", caught);
+      toast.error(caught instanceof Error ? getErrorMessage(caught) || "Failed to quote rank gas." : "Failed to quote rank gas.");
     }
   }
 

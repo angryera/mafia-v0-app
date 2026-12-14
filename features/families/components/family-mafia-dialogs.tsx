@@ -4,16 +4,17 @@ import { useState } from "react";
 import { isAddress, formatUnits } from "viem";
 import { useAccount, useBalance, usePublicClient } from "wagmi";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogHeader } from "@/components/ui/dialog";
 import { AmountField, PermissionNotice, TransactionDialogFooter, TransactionErrorText } from "@/features/families/components/family-dialog-parts";
 import type { FamilyBankDialogProps } from "@/features/families/components/family-bank-dialog-types";
+import { FamilyBankPanelShell, FamilyBankPanelTitle as DialogTitle, FamilyBankPanelDescription as DialogDescription } from "@/features/families/components/family-bank-panel-shell";
 import { formatNativeAmount, parseCashInput } from "@/features/families/lib/family-bank";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { useChain } from "@/components/chain-provider";
 import { FAMILY_GAME_CASH_BANK, ERC20_ABI } from "@/lib/contract";
 import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 
-export function FamilyMafiaWithdrawDialog({ open, onOpenChange, familyId, bank, membership, onCompleted }: FamilyBankDialogProps) {
+export function FamilyMafiaWithdrawDialog({ open, onOpenChange, embedded, familyId, bank, membership, onCompleted }: FamilyBankDialogProps) {
   const [recipient, setRecipient] = useState("");
   const [amount, setAmount] = useState("");
   const [readError, setReadError] = useState<string | null>(null);
@@ -35,14 +36,14 @@ export function FamilyMafiaWithdrawDialog({ open, onOpenChange, familyId, bank, 
     } catch (error) { setReadError(error instanceof Error ? error.message : "Could not refresh MAFIA treasury."); }
   };
 
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Withdraw family MAFIA</DialogTitle><DialogDescription>Send MAFIA already held by the family. Available: {formatNativeAmount(bank.mafiaBalanceWei)} MAFIA. This direct withdrawal has no native conversion fee.</DialogDescription></DialogHeader>
+  return <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md"><DialogHeader><DialogTitle>Withdraw family MAFIA</DialogTitle><DialogDescription>Send MAFIA already held by the family. Available: {formatNativeAmount(bank.mafiaBalanceWei)} MAFIA. This direct withdrawal has no native conversion fee.</DialogDescription></DialogHeader>
     {membership.canWithdrawFromBank ? <div className="space-y-3"><AmountField id="withdraw-mafia-recipient" label="Recipient address" placeholder="0x…" numeric={false} value={recipient} onChange={setRecipient} disabled={tx.isLoading} /><AmountField id="withdraw-mafia-amount" label="Amount (MAFIA)" value={amount} onChange={setAmount} disabled={tx.isLoading} /></div> : <PermissionNotice>Only Don, Consigliere, or Capodecina can withdraw.</PermissionNotice>}
     <TransactionErrorText error={tx.error} />{readError && <p role="alert" className="text-sm text-destructive">{readError}</p>}
     <TransactionDialogFooter onCancel={() => onOpenChange(false)} isLoading={tx.isLoading} confirm={{ label: "Withdraw MAFIA", icon: ArrowUpFromLine, onClick: () => void submit(), disabled: !membership.canWithdrawFromBank || bank.mafiaBalanceWei === undefined }} />
-  </DialogContent></Dialog>;
+  </FamilyBankPanelShell>;
 }
 
-export function FamilyAdminDepositDialog({ open, onOpenChange, familyId, bank, nativeSymbol, onCompleted, asset }: FamilyBankDialogProps & { asset: "native" | "mafia" }) {
+export function FamilyAdminDepositDialog({ open, onOpenChange, embedded, familyId, bank, nativeSymbol, onCompleted, asset }: FamilyBankDialogProps & { asset: "native" | "mafia" }) {
   const { address } = useAccount();
   const { chainConfig } = useChain();
   const client = usePublicClient({ chainId: chainConfig.wagmiChainId });
@@ -81,10 +82,10 @@ export function FamilyAdminDepositDialog({ open, onOpenChange, familyId, bank, n
     } catch (error) { setReadError(error instanceof Error ? error.message : "Could not verify wallet balance."); }
   };
 
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Admin deposit {asset === "native" ? nativeSymbol : "MAFIA"}</DialogTitle><DialogDescription>Fund this family&apos;s {asset === "native" ? "native" : "MAFIA"} treasury from your wallet. Only the bank contract owner can deposit.</DialogDescription></DialogHeader>
+  return <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md"><DialogHeader><DialogTitle>Admin deposit {asset === "native" ? nativeSymbol : "MAFIA"}</DialogTitle><DialogDescription>Fund this family&apos;s {asset === "native" ? "native" : "MAFIA"} treasury from your wallet. Only the bank contract owner can deposit.</DialogDescription></DialogHeader>
     {bank.isBankAdmin ? <div className="space-y-3"><p className="text-sm">Wallet balance: {asset === "native" ? nativeBalance ? `${formatNativeAmount(nativeBalance.value)} ${nativeSymbol}` : "Loading…" : bank.myMafiaBalanceWei === undefined ? "Loading…" : `${formatUnits(bank.myMafiaBalanceWei, 18)} MAFIA`}</p><AmountField id={`admin-deposit-${asset}-amount`} label={`Amount (${asset === "native" ? nativeSymbol : "MAFIA"})`} value={amount} onChange={setAmount} disabled={deposit.isLoading || approve.isLoading} /><AmountField id={`admin-deposit-${asset}-note`} label="Note (optional)" numeric={false} value={note} onChange={setNote} disabled={deposit.isLoading || approve.isLoading} /></div> : <PermissionNotice>Only the bank contract owner may make admin deposits.</PermissionNotice>}
     {needsApproval && <p className="text-xs text-muted-foreground">First confirm a MAFIA allowance transaction, then submit the deposit.</p>}
     <TransactionErrorText error={approve.error ?? deposit.error} />{readError && <p role="alert" className="text-sm text-destructive">{readError}</p>}
     <TransactionDialogFooter onCancel={() => onOpenChange(false)} isLoading={approve.isLoading || deposit.isLoading} confirm={{ label: needsApproval ? "Approve MAFIA" : "Deposit", icon: ArrowDownToLine, onClick: () => void submit(), disabled: !bank.isBankAdmin || wei === null }} />
-  </DialogContent></Dialog>;
+  </FamilyBankPanelShell>;
 }

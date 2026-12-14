@@ -9,6 +9,7 @@ import type { ChainConfig } from "@/lib/constants/address";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ClaimedAssetsDialog } from "./claimed-assets-dialog";
 import { formatExactUnits } from "./kill-result-logic";
+import { LootKind, lootKindName } from "@/lib/kill-loot-kind";
 
 interface LootSummary {
   specIndex: bigint;
@@ -64,13 +65,8 @@ export interface KillAssetView {
   lootError?: string;
 }
 
-const KIND_NAMES = [
-  "Token", "Inventory items", "Listings", "Equipped items", "Equipment stake",
-  "Jackpot entries", "Lottery entries", "Active stake", "Family cash", "Family native balance",
-] as const;
-
 function sourceName(kind: number, source: string, addresses: ChainConfig["addresses"]): string {
-  if (kind !== 0) return KIND_NAMES[kind] ?? `Asset group ${kind}`;
+  if (kind !== LootKind.Token) return lootKindName(kind);
   const normalized = source.toLowerCase();
   const named: Array<[string, string]> = [
     [addresses.ingameCurrency, "Liquid cash"],
@@ -98,6 +94,7 @@ function amountText(
   }
   if (kind === 5 || kind === 8) return `$${formatExactUnits(amount)}`;
   if (kind === 9) return `${formatExactUnits(amount)} ${chainId === "bnb" ? "BNB" : "PLS"}`;
+  if (kind === LootKind.FamilyMafia) return `${formatExactUnits(amount)} MAFIA`;
   if (kind === 4) return `${formatExactUnits(amount)} MAFIA`;
   return amount.toLocaleString();
 }

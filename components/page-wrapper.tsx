@@ -254,6 +254,13 @@ const TAB_CONFIG: Record<
     contractAddress: "",
     contractShort: "",
   },
+  businesses: {
+    title: "Business comparison",
+    description: "Compare live business prices and operating settings across cities.",
+    codeSample: "getCityMarketInfo() / getBookies()",
+    contractAddress: "",
+    contractShort: "",
+  },
   "biz-safehouse": {
     title: "Safehouse",
     description:

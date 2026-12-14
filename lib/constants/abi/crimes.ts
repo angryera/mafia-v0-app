@@ -7,7 +7,7 @@ export const CRIME_CONTRACT_ABI: Abi = [
         name: "makeCrime",
         inputs: [{ name: "crimeType", type: "uint8", internalType: "uint8" }],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",
@@ -188,7 +188,7 @@ export const NICKCAR_CONTRACT_ABI: Abi = [
             { name: "signature", type: "bytes", internalType: "bytes" },
         ],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",
@@ -356,7 +356,7 @@ export const JAIL_CONTRACT_ABI: Abi = [
         name: "bustOut",
         inputs: [{ name: "prisoner", type: "address", internalType: "address" }],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
 ] as const;
 
@@ -507,7 +507,7 @@ export const SMUGGLE_MARKET_ABI: Abi = [
             { name: "signature", type: "bytes", internalType: "bytes" },
         ],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",
@@ -518,7 +518,7 @@ export const SMUGGLE_MARKET_ABI: Abi = [
             { name: "signature", type: "bytes", internalType: "bytes" },
         ],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",
@@ -529,7 +529,7 @@ export const SMUGGLE_MARKET_ABI: Abi = [
             { name: "signature", type: "bytes", internalType: "bytes" },
         ],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",
@@ -540,7 +540,7 @@ export const SMUGGLE_MARKET_ABI: Abi = [
             { name: "signature", type: "bytes", internalType: "bytes" },
         ],
         outputs: [],
-        stateMutability: "nonpayable",
+        stateMutability: "payable",
     },
     {
         type: "function",

@@ -9,6 +9,9 @@ const quote = { amount: 1_234_567n, usdCost: 2_000_000n, victimRank: 5 };
 
 test("premium quote uses the selected token decimals and exact balance", () => {
   assert.equal(premiumAmountText(quote.amount, usdc.decimals), "1.234567");
+  assert.equal(premiumAmountText(1_234_567_123_456_789_123n, 18), "≈1.234568");
+  assert.equal(premiumAmountText(1_234_567_123_456_789_123n, 18, "down"), "≈1.234567");
+  assert.equal(premiumAmountText(1n, 18), "<0.000001");
   assert.equal(premiumCanPay(quote.amount - 1n, quote), false);
   assert.equal(premiumCanPay(quote.amount, quote), true);
 });

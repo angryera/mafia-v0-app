@@ -23,11 +23,16 @@ import {
   Shield,
   Swords,
   Star,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { zeroAddress } from "viem";
 import { bookmakerAbi } from "@/lib/constants/abi/bookmaker";
 import { formatWalletAddress } from "@/lib/format";
+import { MAFIA_FAMILY_ABI } from "@/lib/constants/abi/family";
+import { parsePlayerFamilyId } from "@/features/families/lib/family-bank";
+import { useMafiaUtilsScript } from "@/hooks/use-mafia-utils-script";
+import { useEffect, useState } from "react";
 
 
 interface ProfileData {
@@ -39,7 +44,7 @@ interface ProfileData {
 
 export function MyProfile() {
   const { address, isConnected } = useAccount();
-  const { activeChain } = useChain();
+  const { activeChain, chainConfig } = useChain();
   const addresses = useChainAddresses();
   const { authData, isSigning: signing, signError, requestSignature } = useAuth();
 
@@ -61,6 +66,30 @@ export function MyProfile() {
 
   const profile = profileRaw as ProfileData | undefined;
   const isAdmin = isAdminProfileName(profile?.username, activeChain, !isLoading && !isError && !!profile);
+  const { data: familyInfoRaw, isLoading: isFamilyLoading, isError: isFamilyError } = useReadContract({
+    address: addresses.mafiaFamily,
+    abi: MAFIA_FAMILY_ABI,
+    functionName: "getPlayerInfo",
+    args: address ? [address] : undefined,
+    query: { enabled: isConnected && !!address },
+  });
+  const familyId = parsePlayerFamilyId(familyInfoRaw);
+  const familyScript = useMafiaUtilsScript("MafiaFamily");
+  const familyNameKey = `${chainConfig.id}:${familyId?.toString() ?? ""}`;
+  const [loadedFamilyName, setLoadedFamilyName] = useState<{ key: string; name: string } | null>(null);
+  const familyName = loadedFamilyName?.key === familyNameKey ? loadedFamilyName.name : "";
+  useEffect(() => {
+    if (!familyId || familyId <= 0n || familyScript !== "ready") return;
+    const helper = window.MafiaFamily;
+    if (!helper?.getFamilies) return;
+    let canceled = false;
+    void helper.getFamilies({ chain: chainConfig.id, maxFamilies: Number(familyId) })
+      .then((families) => {
+        if (!canceled) setLoadedFamilyName({ key: familyNameKey, name: families.find((family) => BigInt(family.familyId) === familyId)?.name.trim() ?? "" });
+      })
+      .catch(() => { if (!canceled) setLoadedFamilyName({ key: familyNameKey, name: "" }); });
+    return () => { canceled = true; };
+  }, [chainConfig.id, familyId, familyNameKey, familyScript]);
   const { data: bookiesRaw, isError: bookiesError } = useReadContract({
     address: addresses.bookmaker,
     abi: bookmakerAbi,
@@ -263,6 +292,25 @@ export function MyProfile() {
             </Link>)}
           </div>}
           {bookiesError && <p className="mt-2 text-xs text-muted-foreground">Bookmaker ownership unavailable.</p>}
+        </div>
+
+        {/* Family membership */}
+        <div className="rounded-lg bg-background/50 p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Users className="h-4 w-4 text-primary" />
+            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Family</span>
+          </div>
+          {isFamilyLoading || (familyId === undefined && !isFamilyError) ? (
+            <p className="text-sm text-muted-foreground">Loading family...</p>
+          ) : isFamilyError ? (
+            <p className="text-sm text-muted-foreground">Family unavailable</p>
+          ) : familyId && familyId > 0n ? (
+            <Link className="text-xl font-bold text-primary hover:underline" href={`/families/${familyId.toString()}`}>
+              {familyName || `Family #${familyId.toString()}`}
+            </Link>
+          ) : (
+            <p className="text-xl font-bold text-foreground">No family</p>
+          )}
         </div>
 
         {/* Rank Level */}

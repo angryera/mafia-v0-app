@@ -6,7 +6,8 @@ The application is a client for deployed smart contracts. Persistent game state
 must be read from and written to those contracts through Wagmi/Viem.
 
 - Do not add an application backend, database, API route, server action, or
-  hosted persistence service for game state.
+  hosted persistence service for game state. The vault standings route below
+  is the one display-only exception requested for activated worth.
 - Do not call the Mafia backend API from this IPFS app, including for
   display-only game history. Read game records from chain RPCs and events; when
   a contract does not expose historical details, show that limitation in the UI.
@@ -15,7 +16,10 @@ must be read from and written to those contracts through Wagmi/Viem.
 - Browser storage must not become an authoritative source for player or game
   data.
 - Do not add runtime HTTP API dependencies for game or display data. Chain RPCs
-  and static media URLs are allowed.
+  and static media URLs are allowed. Vault standings may read activated worth
+  from `earn.playmafia.io` through `/api/activated-worth`; the upstream does not
+  permit direct browser reads from the game origin. This route requires a Next
+  server and cannot run from a static IPFS deployment by itself.
 - Contract addresses, ABIs, chain configuration, and numeric conversions should
   stay centralized under `lib/` rather than being duplicated in page modules.
 

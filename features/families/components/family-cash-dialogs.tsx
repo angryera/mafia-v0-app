@@ -1,14 +1,9 @@
 "use client";
 
 import { useChainAddresses } from "@/components/chain-provider";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogHeader } from "@/components/ui/dialog";
 import type { FamilyBankDialogProps } from "@/features/families/components/family-bank-dialog-types";
+import { FamilyBankPanelShell, FamilyBankPanelTitle as DialogTitle, FamilyBankPanelDescription as DialogDescription } from "@/features/families/components/family-bank-panel-shell";
 import {
   AmountField,
   PermissionNotice,
@@ -29,6 +24,7 @@ import { toast } from "sonner";
 export function FamilyCashDepositDialog({
   open,
   onOpenChange,
+  embedded,
   familyId,
   bank,
   membership,
@@ -106,8 +102,7 @@ export function FamilyCashDepositDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Deposit to family bank</DialogTitle>
           <DialogDescription>
@@ -145,8 +140,7 @@ export function FamilyCashDepositDialog({
             disabled: !membership.isFamilyMember,
           }}
         />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }
 
@@ -162,6 +156,7 @@ function withdrawDeniedReason({ isFamilyMember, myLeaderRole }: FamilyBankDialog
 export function FamilyCashWithdrawDialog({
   open,
   onOpenChange,
+  embedded,
   familyId,
   bank,
   membership,
@@ -203,8 +198,7 @@ export function FamilyCashWithdrawDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Withdraw from family bank</DialogTitle>
           <DialogDescription>
@@ -236,7 +230,6 @@ export function FamilyCashWithdrawDialog({
             disabled: !membership.canWithdrawFromBank,
           }}
         />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }

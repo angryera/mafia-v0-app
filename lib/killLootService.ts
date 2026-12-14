@@ -6,6 +6,8 @@ import {
   type WalletClient,
 } from "viem";
 import type { ChainId } from "@/lib/constants/address";
+import { LootKind, parseLootKind } from "./kill-loot-kind.ts";
+export { LootKind } from "./kill-loot-kind.ts";
 import {
   KILL_LOOT_LENS_ABI,
   KILL_REGISTRY_ABI,
@@ -25,11 +27,6 @@ const ERC20_DECIMALS_ABI = [{
   inputs: [], outputs: [{ name: "", type: "uint8" }],
 }] as const;
 
-export const LootKind = {
-  Token: 0, Items: 1, Listings: 2, EquippedItems: 3,
-  EquipmentStake: 4, JackpotEntries: 5, LotteryEntries: 6,
-  ActiveStake: 7, FamilyCash: 8, FamilyNative: 9,
-} as const;
 export const LootDest = { Killer: 0, Victim: 1, Split: 2 } as const;
 
 export interface KillRegistryRecord {
@@ -104,9 +101,8 @@ export interface KillLootPreview {
 
 function parseBase(raw: unknown): KillLootBase {
   const field = (name: string, index: number) => killField(raw, name, index);
-  const kind = killSafeNumber(field("kind", 1), "loot kind");
+  const kind = parseLootKind(killSafeNumber(field("kind", 1), "loot kind"));
   const dest = killSafeNumber(field("dest", 2), "loot destination");
-  if (kind > LootKind.FamilyNative) throw new Error(`Unknown loot kind ${kind}`);
   if (dest > LootDest.Split) throw new Error(`Unknown loot destination ${dest}`);
   return {
     specIndex: killBigInt(field("specIndex", 0), "loot spec index"),

@@ -31,6 +31,7 @@ export const TABS = [
   "biz-jackpot",
   "biz-lottery-hall",
   "bookmaker",
+  "businesses",
   "biz-safehouse",
   "biz-booze",
   "biz-narcs",

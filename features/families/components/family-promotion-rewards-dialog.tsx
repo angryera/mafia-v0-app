@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogHeader } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -18,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { FamilyBankDialogProps } from "@/features/families/components/family-bank-dialog-types";
+import { FamilyBankPanelShell, FamilyBankPanelTitle as DialogTitle, FamilyBankPanelDescription as DialogDescription } from "@/features/families/components/family-bank-panel-shell";
 import {
   TransactionDialogFooter,
   TransactionErrorText,
@@ -44,6 +39,7 @@ type FamilyPromotionRewardsDialogProps = Omit<FamilyBankDialogProps, "nativeSymb
 export function FamilyPromotionRewardsDialog({
   open,
   onOpenChange,
+  embedded,
   familyId,
   bank,
   membership,
@@ -102,8 +98,7 @@ export function FamilyPromotionRewardsDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-lg">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Promotion rank rewards</DialogTitle>
           <DialogDescription>
@@ -177,7 +172,6 @@ export function FamilyPromotionRewardsDialog({
             canEdit ? { label: "Save rewards", icon: Gift, onClick: handleSave } : undefined
           }
         />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }

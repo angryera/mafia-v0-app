@@ -30,6 +30,8 @@ export type ChainConfig = {
         bulletFactory: `0x${string}`;
         shop: `0x${string}`;
         rankXp: `0x${string}`;
+        /** Rank gas fee quote and collector for manual actions. */
+        rankGas: `0x${string}`;
         swapRouter: `0x${string}`;
         inventory: `0x${string}`;
         perkOpener: `0x${string}`;
@@ -129,6 +131,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             bulletFactory: getAddress("0xAbfdA460fFEa2697A4d0b17e955bc17e87b6d45E"),
             shop: getAddress("0xd922255cCeb4f97e2830038E4e7EF54Cb62B6733"),
             rankXp: getAddress("0x48F2C9C0ea337854492aF5bEbEa74e8917712B71"),
+            rankGas: getAddress("0xc6f17ABEd3b7dCDA70284cE4986A408b7969d2E0"),
             swapRouter: getAddress("0xe7cb02aDa01A2100C83De3ab73d93ed18fbd9636"),
             inventory: getAddress("0x2CB8352Be090846d4878Faa92825188D7bf50654"),
             perkOpener: getAddress("0x26563e46A96a07e66BC01Ad6b1b41B42a33364F8"),
@@ -208,6 +211,7 @@ export const CHAIN_CONFIGS: Record<ChainId, ChainConfig> = {
             bulletFactory: getAddress("0x7770699325422632E76513823D84661D36AE8e6A"),
             shop: getAddress("0xd442356eF1c11f1B577c89542882c032E8DB82FE"),
             rankXp: getAddress("0x74eADd7ebeeED638FD7c413134FA3D3433699D92"),
+            rankGas: getAddress("0xE88750E5ab8374485853cbC29224e66Ac7D3FD0C"),
             swapRouter: getAddress("0xf89DFF55EE67F4247cd0D351e75080f07c1f4D2B"),
             inventory: getAddress("0x2c60de22Ec20CcE72245311579c4aD9e5394Adc4"),
             perkOpener: getAddress("0xE3a3892fEC9bA9457fEE08Fe3d2E7b32bCeb33Ad"),

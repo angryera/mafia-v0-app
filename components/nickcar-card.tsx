@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useReadContract, useAccount, useSignMessage } from "wagmi";
+import { useReadContract, useAccount, useSignMessage, usePublicClient } from "wagmi";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { decodeEventLog } from "viem";
 import { toast } from "sonner";
@@ -13,7 +13,8 @@ import {
 } from "@/lib/contract";
 import { getCarByTypeId, getCarModelName } from "@/lib/constants/cars";
 import { getErrorMessage, getTravelCityName } from "@/lib/format";
-import { useChainAddresses, useChainExplorer } from "@/components/chain-provider";
+import { useChain, useChainAddresses, useChainExplorer } from "@/components/chain-provider";
+import { getRankGasPayment } from "@/lib/rank-gas";
 import {
   Dialog,
   DialogContent,
@@ -180,7 +181,9 @@ export function NickCarCard({
   onCommitted?: () => void;
 }) {
   const { address, isConnected } = useAccount();
+  const { chainConfig } = useChain();
   const addresses = useChainAddresses();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
   const explorer = useChainExplorer();
   const router = useRouter();
   const [signing, setSigning] = useState(false);
@@ -285,14 +288,25 @@ export function NickCarCard({
       const authMessage = `"Sign this message with ${address} - expire at ${utcTimestamp}"`;
       const signature = await signMessageAsync({ message: authMessage });
       setSigning(false);
+      const payment = await getRankGasPayment(
+        publicClient,
+        addresses.rankGas,
+        chainConfig.label,
+        1,
+        addresses.nickcar,
+      );
       await writeContract({
         address: addresses.nickcar,
         abi: NICKCAR_CONTRACT_ABI,
         functionName: "nickCar",
         args: [carCrime.id, authMessage, signature],
+        ...payment,
       });
-    } catch {
+    } catch (caught) {
       setSigning(false);
+      if (caught instanceof Error) {
+        toast.error(getErrorMessage(caught) || "Failed to quote rank gas.");
+      }
     }
   };
 

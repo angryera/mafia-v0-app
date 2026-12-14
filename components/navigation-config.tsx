@@ -81,6 +81,7 @@ const KILL_SECTION: readonly NavItem[] = [
 
 const CITY_SECTION: readonly NavItem[] = [
   { id: "city-map", label: "City Map", icon: <Map className="h-4 w-4" /> },
+  { id: "businesses", label: "Business comparison", icon: <Building2 className="h-4 w-4" /> },
   { id: "garage", label: "Garage", icon: <Warehouse className="h-4 w-4" /> },
   { id: "biz-safehouse", label: "Safehouse", icon: <Home className="h-4 w-4" /> },
   { id: "biz-booze", label: "Booze Warehouse", icon: <Beer className="h-4 w-4" /> },

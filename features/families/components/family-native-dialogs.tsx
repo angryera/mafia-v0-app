@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogHeader } from "@/components/ui/dialog";
 import type { FamilyBankDialogProps } from "@/features/families/components/family-bank-dialog-types";
+import { FamilyBankPanelShell, FamilyBankPanelTitle as DialogTitle, FamilyBankPanelDescription as DialogDescription } from "@/features/families/components/family-bank-panel-shell";
 import {
   AmountField,
   PermissionNotice,
@@ -36,6 +31,7 @@ function NativeTreasuryBalance({ wei, symbol }: { wei: bigint | undefined; symbo
 export function FamilyNativeWithdrawDialog({
   open,
   onOpenChange,
+  embedded,
   familyId,
   bank,
   membership,
@@ -115,8 +111,7 @@ export function FamilyNativeWithdrawDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Withdraw from native treasury</DialogTitle>
           <DialogDescription>
@@ -166,14 +161,14 @@ export function FamilyNativeWithdrawDialog({
             disabled: !membership.canWithdrawFromBank || (payoutAsset === "native" && quote === null),
           }}
         />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }
 
 export function FamilyNativeSwapDialog({
   open,
   onOpenChange,
+  embedded,
   familyId,
   bank,
   membership,
@@ -216,8 +211,7 @@ export function FamilyNativeSwapDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <FamilyBankPanelShell open={open} onOpenChange={onOpenChange} embedded={embedded} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Swap native to cash</DialogTitle>
           <DialogDescription>
@@ -248,7 +242,6 @@ export function FamilyNativeSwapDialog({
             disabled: !membership.isFamilyMember,
           }}
         />
-      </DialogContent>
-    </Dialog>
+    </FamilyBankPanelShell>
   );
 }

@@ -607,6 +607,9 @@ export function CityMap() {
           <Ticket className="h-3.5 w-3.5" />
           {cityLabel} Bookmaker
         </Link>
+        <Link href="/businesses" className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-muted/40">
+          Compare businesses
+        </Link>
         <span className="text-xs text-muted-foreground">
           Chain:{" "}
           <span className="font-mono text-foreground">{chainConfig.id}</span>

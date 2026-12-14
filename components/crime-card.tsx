@@ -3,12 +3,14 @@
 import { formatWeiDisplay, getErrorMessage } from "@/lib/format";
 import { useMemo, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useReadContract, useAccount } from "wagmi";
+import { useReadContract, useAccount, usePublicClient } from "wagmi";
 import { useContractTransaction } from "@/hooks/use-contract-transaction";
 import { formatCooldownClock, useCooldownRemaining } from "@/hooks/use-cooldown-remaining";
 import { decodeEventLog } from "viem";
+import { toast } from "sonner";
 import { CONTRACT_ABI, RANK_ABI, type CRIME_TYPES } from "@/lib/contract";
-import { useChainAddresses, useChainExplorer } from "@/components/chain-provider";
+import { useChain, useChainAddresses, useChainExplorer } from "@/components/chain-provider";
+import { getRankGasPayment } from "@/lib/rank-gas";
 import {
   Dialog,
   DialogContent,
@@ -213,7 +215,9 @@ export function CrimeCard({
   onCommitted?: () => void;
 }) {
   const { address, isConnected } = useAccount();
+  const { chainConfig } = useChain();
   const addresses = useChainAddresses();
+  const publicClient = usePublicClient({ chainId: chainConfig.wagmiChainId });
   const explorer = useChainExplorer();
   const [outcomeOpen, setOutcomeOpen] = useState(false);
 
@@ -296,14 +300,23 @@ export function CrimeCard({
     reset();
     setOutcomeOpen(false);
     try {
+      const payment = await getRankGasPayment(
+        publicClient,
+        addresses.rankGas,
+        chainConfig.label,
+        0,
+        addresses.crime,
+      );
       await writeContract({
         address: addresses.crime,
         abi: CONTRACT_ABI,
         functionName: "makeCrime",
         args: [crime.id],
+        ...payment,
       });
     } catch (e) {
       console.error("makeCrime error:", e);
+      toast.error(e instanceof Error ? getErrorMessage(e) || "Failed to quote rank gas." : "Failed to quote rank gas.");
     }
   };
 

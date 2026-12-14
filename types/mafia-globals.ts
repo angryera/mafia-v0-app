@@ -35,6 +35,7 @@ declare global {
   }
 
   interface MafiaFamilyApi {
+    getFamilies?: (options: { chain: string; maxFamilies?: number }) => Promise<Array<{ familyId: number; name: string }>>;
     getFamiliesWithPlayers: (options: {
       chain: string;
       onProgress?: (info: { step: string; fetched: number; batchIndex?: number }) => void;
